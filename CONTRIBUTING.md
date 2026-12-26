@@ -32,7 +32,8 @@ uv run scripts/check_live.py path/to/key-file
 
 | Path | What it does |
 |---|---|
-| `redalia/app.py` | Routes: addon, configuration, Zilean API |
+| `redalia/app.py` | Routes: addon, configuration, Zilean and Torznab APIs |
+| `redalia/torznab.py` | Torznab: reading requests, writing the XML |
 | `redalia/streams.py` | From a request to the list of results, and from a click to a link |
 | `redalia/catalogue.py` | Local copy of Dalia: download, refresh, queries |
 | `redalia/debrid/` | One client per debrid service, all behind `base.py` |

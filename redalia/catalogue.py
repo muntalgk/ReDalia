@@ -7,8 +7,10 @@ import os
 import re
 import shutil
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -19,6 +21,8 @@ log = logging.getLogger("redalia.catalogue")
 
 _COLUMNS = "infohash, imdb_id, name, size_bytes, season, episode, episode_end"
 _RETRY_SECONDS = 60
+# Dalia does not say what is a series: a title is one if any of its releases has a season.
+_IS_SHOW = "imdb_id IN (SELECT imdb_id FROM torrents WHERE season IS NOT NULL)"
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,14 @@ class Catalogue:
     @property
     def ready(self) -> bool:
         return bool(self.stats)
+
+    @property
+    def updated_at(self) -> datetime:
+        """When this copy of Dalia was put in place."""
+        try:
+            return datetime.fromtimestamp(int(self.path.stat().st_mtime), UTC)
+        except OSError:
+            return datetime.now(UTC)
 
     # --- refresh ---------------------------------------------------------------------
 
@@ -133,8 +145,12 @@ class Catalogue:
         season: int | None = None,
         episode: int | None = None,
         limit: int = 200,
+        shows: bool | None = None,
     ) -> list[Torrent]:
-        """Free search by words in the release name and/or IMDb id."""
+        """Free search by words in the release name and/or IMDb id.
+
+        ``shows`` keeps only series (True) or only films (False).
+        """
         where, params = [], []
         words = re.findall(r"[^\W_]+", text)
         if words:
@@ -153,8 +169,27 @@ class Catalogue:
                 "(episode IS NULL OR ? BETWEEN episode AND coalesce(episode_end, episode))"
             )
             params.append(episode)
+        if shows is not None:
+            where.append(_IS_SHOW if shows else f"NOT {_IS_SHOW}")
         sql = f"WHERE {' AND '.join(where)} ORDER BY size_bytes DESC LIMIT ?"
-        return await self._query(sql, (*params, limit))
+        found = await self._query(sql, (*params, limit))
+        if season is None:
+            return found
+        return [t for t in found if t.season is not None or covers_season(t.name, season)]
+
+    async def latest(self, limit: int, shows: bool | None = None) -> list[Torrent]:
+        """The last rows of Dalia: not the newest releases, because it has no dates."""
+        where = {None: "", True: f"WHERE {_IS_SHOW}", False: f"WHERE NOT {_IS_SHOW}"}[shows]
+        return await self._query(f"{where} ORDER BY rowid DESC LIMIT ?", (limit,))
+
+    async def shows_among(self, imdb_ids: Iterable[str]) -> set[str]:
+        """Which of these titles are series: those with a release that has a season."""
+        ids = json.dumps(sorted(set(imdb_ids)))
+        found = await self._query(
+            f"WHERE imdb_id IN (SELECT value FROM json_each(?)) AND {_IS_SHOW} GROUP BY imdb_id",  # noqa: S608
+            (ids,),
+        )
+        return {t.imdb_id for t in found}
 
     async def _query(self, where: str, params: tuple) -> list[Torrent]:
         if not self.ready:

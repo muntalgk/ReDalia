@@ -1,7 +1,7 @@
 import logging
 
 import pytest
-from conftest import EPISODE, MOVIE, SERIES
+from conftest import COMPLETE, EPISODE, MOVIE, SEASON, SERIES
 
 TORBOX = "api.torbox.app/v1/api"
 KEY = "very-secret-key"
@@ -125,3 +125,9 @@ def test_zilean_api(client):
 def test_zilean_api_can_be_turned_off(make_client):
     client = make_client(zilean_api_enabled=False)
     assert client.get("/dmm/filtered").status_code == 404
+
+
+def test_zilean_api_leaves_out_packs_of_other_seasons(client):
+    query = {"ImdbId": SERIES, "Season": 1}
+    found = {t["info_hash"] for t in client.get("/dmm/filtered", params=query).json()}
+    assert SEASON in found and COMPLETE not in found

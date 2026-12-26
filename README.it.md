@@ -4,7 +4,7 @@
 
 # ReDalia
 
-Film e serie in italiano su Stremio, con il tuo account TorBox o Real-Debrid.
+**Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox o Real-Debrid.
 
 [🇬🇧 Read in English](README.md) · **Italiano**
 
@@ -167,7 +167,8 @@ Tutte le impostazioni sono variabili d'ambiente facoltative, spiegate in
 | `ACCESS_PASSWORD` | | Password per creare un link |
 | `DALIA_URL` | Dalia su GitHub | Indirizzo o percorso dell'indice |
 | `DALIA_REFRESH_INTERVAL` | `21600` | Secondi tra i controlli di un nuovo indice |
-| `ZILEAN_API_ENABLED` | `true` | Fa cercare in Dalia agli [altri addon](#usarlo-da-altri-addon) |
+| `ZILEAN_API_ENABLED` | `true` | Fa cercare in Dalia agli [altri addon](#usarlo-da-altri-addon), come fanno con Zilean |
+| `TORZNAB_API_ENABLED` | `false` | Aggiunge il [feed Torznab](#usarlo-da-altri-addon), per AIOStreams, Prowlarr, Sonarr e Radarr |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identità dell'addon |
 | `MAX_RESULTS` | `50` | Massimo di risultati che un utente può chiedere |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Indirizzo di ascolto |
@@ -214,10 +215,30 @@ release italiane, senza sapere che Dalia esiste.
 | Addon | Come aggiungere ReDalia |
 |---|---|
 | [Comet](https://github.com/g0ldyy/comet) | `SCRAPE_ZILEAN=true` e `ZILEAN_URL=https://redalia.example.com`. Accetta anche un elenco, per tenere pure Zilean: `ZILEAN_URL='["https://zilean.example.com", "https://redalia.example.com"]'` |
-| [AIOStreams](https://github.com/Viren070/AIOStreams) | Non come Zilean: ne usa la parte Torznab, che ReDalia non ha. Aggiungi il tuo link di ReDalia come addon personalizzato |
+| [AIOStreams](https://github.com/Viren070/AIOStreams) | Serve il feed Torznab, vedi sotto. Aggiungi l'addon Zilean con `https://redalia.example.com` come URL |
 
 Da qui passano solo nomi, dimensioni e hash di Dalia, già pubblici: nessuna chiave API viene chiesta
 o mostrata. `ZILEAN_API_ENABLED=false` la disattiva.
+
+### Torznab
+
+Torznab è il formato con cui Prowlarr, Sonarr e Radarr cercano i torrent. Lo usa anche AIOStreams,
+persino quando parla con Zilean. È spento: chi gestisce l'istanza lo accende con
+`TORZNAB_API_ENABLED=true`. In Prowlarr, Sonarr o Radarr aggiungi un indexer **Generic Torznab** o
+**Torznab**:
+
+| Campo | Valore |
+|---|---|
+| URL | `https://redalia.example.com/torznab` |
+| API Path | `/api` |
+| API Key | lascia vuoto |
+| Categorie | `2000` per i film, `5000` per le serie |
+
+Dalia non ha né seeder né date. I seeder non vengono indicati, e la data mostrata è il giorno in cui
+l'istanza ha scaricato l'indice, non l'età della release.
+
+ReDalia nasce per Stremio. Da Sonarr e Radarr la ricerca funziona, ma non possono accorgersi da soli
+delle nuove release: senza date, il feed non sa quali sono.
 
 <details>
 <summary>Per sviluppatori</summary>
@@ -228,8 +249,15 @@ curl "http://localhost:7166/dmm/filtered?Query=fallout"
 ```
 
 `Query` cerca le parole nel nome della release, in qualsiasi ordine. Funziona anche
-`POST /dmm/search` con `{"queryText": "fallout"}`. Gli altri indirizzi di Zilean, come `/torznab`, non
+`POST /dmm/search` con `{"queryText": "fallout"}`. Gli altri indirizzi di Zilean, come `/imdb`, non
 ci sono.
+
+Il feed Torznab risponde a `t=caps`, `t=search`, `t=movie` e `t=tvsearch`, con `q`, `imdbid`, `season`,
+`ep`, `cat`, `limit` (fino a 1000) e `offset`:
+
+```sh
+curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep=3"
+```
 
 </details>
 

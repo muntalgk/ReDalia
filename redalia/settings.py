@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     dalia_url: str = DALIA_URL
     dalia_refresh_interval: int = Field(default=21600, ge=60)
     zilean_api_enabled: bool = True
+    torznab_api_enabled: bool = False
 
     max_results: int = Field(default=50, ge=1, le=100)
     cache_ttl: int = Field(default=300, ge=0)

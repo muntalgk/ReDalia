@@ -1,4 +1,4 @@
-"""The web application: addon routes, configuration API and Zilean-compatible API."""
+"""The web application: addon routes, configuration API, Zilean-compatible and Torznab APIs."""
 
 import asyncio
 import contextlib
@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from redalia import __version__
+from redalia import __version__, torznab
 from redalia.cache import RateLimiter
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import TEMPLATE_MAX, ConfigCodec, UserConfig
@@ -327,7 +327,58 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         async def zilean_search(body: ZileanSearch) -> list[dict]:
             return [_zilean_item(t) for t in await catalogue.search(body.queryText)]
 
+    # --- Torznab ---------------------------------------------------------------------
+
+    if settings.torznab_api_enabled:
+        # The path is the one of Zilean, so that its clients find it.
+        @app.get("/torznab/api", dependencies=[Depends(limited)])
+        async def torznab_api(request: Request) -> Response:
+            try:
+                query = torznab.parse_query(request.query_params)
+            except torznab.TorznabError as exc:
+                # As the specification wants, errors are in the body and the status is 200.
+                return Response(torznab.error(exc), media_type="application/xml")
+            if query is None:
+                body = torznab.capabilities(settings.addon_name)
+                return Response(body, media_type="application/xml")
+            found, total = await _torznab_page(catalogue, query)
+            body = torznab.results(
+                settings.addon_name,
+                base_url(request),
+                found,
+                catalogue.updated_at,
+                query.offset,
+                total,
+            )
+            return Response(body, media_type="application/rss+xml")
+
     return app
+
+
+async def _torznab_page(
+    catalogue: Catalogue, query: torznab.Query
+) -> tuple[list[tuple[Torrent, int]], int]:
+    """The releases on the page asked for, each with its category, and how many there are."""
+    if not query.answerable:
+        return [], 0
+    shows = None if query.category is None else query.category == torznab.TV
+    if query.is_feed:
+        found = await catalogue.latest(torznab.MAX_LIMIT, shows)
+    else:
+        found = await catalogue.search(
+            query.text,
+            query.imdb_id,
+            query.season,
+            query.episode,
+            torznab.MAX_LIMIT,
+            # An IMDb id already says which title is wanted.
+            None if query.imdb_id else shows,
+        )
+    page = found[query.offset : query.offset + query.limit]
+    if query.category is not None:
+        return [(t, query.category) for t in page], len(found)
+    series = await catalogue.shows_among(t.imdb_id for t in page)
+    return [(t, torznab.TV if t.imdb_id in series else torznab.MOVIES) for t in page], len(found)
 
 
 def _zilean_item(t: Torrent) -> dict:
