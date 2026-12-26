@@ -104,6 +104,26 @@ docker compose up -d
 
 Choose one with `REDALIA_VERSION` in `.env`. To update: `docker compose pull && docker compose up -d`.
 
+### Windows
+
+The same image runs on Windows 10 and 11. Install
+[Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), open it, then run
+this in PowerShell:
+
+```powershell
+docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-data:/app/data ghcr.io/muntalgk/redalia:edge
+```
+
+Open <http://localhost:7166>, create the link and install it in Stremio on the same PC: other devices
+need an HTTPS address. ReDalia starts again with Docker Desktop.
+
+To update, run these two and then the first command again. Links and data are kept.
+
+```powershell
+docker pull ghcr.io/muntalgk/redalia:edge
+docker rm -f redalia
+```
+
 ### Public instance
 
 Stremio needs HTTPS for any address other than the local machine. `compose.public.yaml` adds
