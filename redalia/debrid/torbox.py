@@ -8,6 +8,7 @@ from redalia.episodes import File
 _PROBLEMS = {
     "NO_AUTH": Problem.INVALID_KEY,
     "BAD_TOKEN": Problem.INVALID_KEY,
+    "AUTH_ERROR": Problem.INVALID_KEY,
     "PLAN_RESTRICTED_FEATURE": Problem.INVALID_KEY,
     "DOWNLOAD_NOT_CACHED": Problem.NOT_CACHED,
     "DOWNLOAD_TOO_LARGE": Problem.LIMIT,
