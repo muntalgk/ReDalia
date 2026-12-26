@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -26,6 +27,7 @@ from redalia.config import TEMPLATE_MAX, ConfigCodec, UserConfig
 from redalia.debrid import SERVICES, DebridError, Problem, connect
 from redalia.formatter import PRESETS, VARIABLES, Card, Template, TemplateError
 from redalia.metadata import Metadata
+from redalia.metrics import CONTENT_TYPE, Metrics
 from redalia.releases import OTHER_RESOLUTION, RESOLUTIONS, guess_title, parse_tags
 from redalia.settings import Settings
 from redalia.streams import Streams
@@ -98,6 +100,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     streams = Streams(settings, catalogue, Metadata(http), http)
     requests_limit = RateLimiter(settings.rate_limit)
     saves_limit = RateLimiter(CONFIG_SAVES_PER_MINUTE)
+    metrics = Metrics()
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -130,6 +133,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             response.headers.setdefault("Cache-Control", "no-store")
         # The route, never the path: the path holds the user's configuration.
         route = getattr(request.scope.get("route"), "path", "-")
+        metrics.request(route, response.status_code)
         elapsed = (time.monotonic() - started) * 1000
         log.info("%s %s %d %.0fms", request.method, route, response.status_code, elapsed)
         return response
@@ -163,6 +167,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         config = codec.decode(token)
         if config is None:
             raise HTTPException(404, "unknown configuration")
+        metrics.account(config.account)
         if not requests_limit.allow(config.account):
             raise HTTPException(429, "too many requests")
         return config
@@ -210,6 +215,12 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             "dalia": catalogue.stats,
         }
         return JSONResponse(body, 200 if catalogue.ready else 503)
+
+    if settings.metrics_enabled:
+
+        @app.get("/metrics")
+        async def prometheus() -> Response:
+            return Response(metrics.render(catalogue.stats), media_type=CONTENT_TYPE)
 
     # --- configuration ---------------------------------------------------------------
 
@@ -363,6 +374,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             )
             return Response(body, media_type="application/rss+xml")
 
+    metrics.expect([route.path for route in app.routes if isinstance(route, APIRoute)])
     return app
 
 

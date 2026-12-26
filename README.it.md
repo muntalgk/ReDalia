@@ -189,6 +189,7 @@ Tutte le impostazioni sono variabili d'ambiente facoltative, spiegate in
 | `DALIA_REFRESH_INTERVAL` | `21600` | Secondi tra i controlli di un nuovo indice |
 | `ZILEAN_API_ENABLED` | `true` | Fa cercare in Dalia agli [altri addon](#usarlo-da-altri-addon), come fanno con Zilean |
 | `TORZNAB_API_ENABLED` | `false` | Aggiunge il [feed Torznab](#usarlo-da-altri-addon), per AIOStreams, Prowlarr, Sonarr e Radarr |
+| `METRICS_ENABLED` | `false` | Totali d'uso anonimi per Prometheus su `/metrics` |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identità dell'addon |
 | `MAX_RESULTS` | `50` | Massimo di risultati che un utente può chiedere |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Indirizzo di ascolto |
@@ -285,8 +286,8 @@ curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep
 
 L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Chi la gestisce
 potrebbe comunque leggere le chiavi che ci passano: se non ti fidi, ospita la tua. Il tuo indirizzo
-viene inviato al servizio debrid, che lo usa per scegliere il server più vicino. Vedi
-[SECURITY.md](SECURITY.md).
+viene inviato al servizio debrid, che lo usa per scegliere il server più vicino. Un'istanza può contare
+richieste e account attivi, ma solo come totali. Vedi [SECURITY.md](SECURITY.md).
 
 ## Contribuire
 
