@@ -1,0 +1,191 @@
+"""From a Stremio request to a list of results, and from a click to a link."""
+
+import asyncio
+import logging
+from dataclasses import dataclass, replace
+from urllib.parse import quote
+
+import httpx
+
+from redalia.cache import TTLCache
+from redalia.catalogue import Catalogue, Torrent
+from redalia.config import UserConfig
+from redalia.debrid import SERVICES, Availability, Wanted, connect
+from redalia.episodes import File, pack_of
+from redalia.formatter import Card
+from redalia.metadata import Media, Metadata, Title
+from redalia.releases import (
+    OTHER_RESOLUTION,
+    Tags,
+    guess_title,
+    merge_tags,
+    resolution_rank,
+)
+from redalia.settings import Settings
+
+log = logging.getLogger("redalia.streams")
+
+MAX_CANDIDATES = 100  # releases checked on the debrid service for each request
+LIBRARY_TTL = 60  # Real-Debrid libraries change as people click
+LINK_TTL = 3600
+
+
+@dataclass
+class _Result:
+    torrent: Torrent
+    tags: Tags
+    cached: bool | None
+    file: File | None
+
+    @property
+    def size(self) -> int:
+        return (self.file.size if self.file else 0) or self.torrent.size
+
+    def is_whole_pack(self, media: Media) -> bool:
+        return media.type == "series" and self.torrent.is_pack and self.file is None
+
+
+def _wanted(infohash: str, torrent: Torrent | None, media: Media, title: Title | None) -> Wanted:
+    """The same for the list and for the link, so that both mean the same file."""
+    wanted = Wanted(infohash, media.season, media.episode, media.special)
+    if torrent is None:  # gone from Dalia since the list was shown
+        return wanted
+    if media.season is None:
+        return replace(wanted, release=torrent.name, year=title.year if title else "")
+    seasons = title.seasons if title else {}
+    pack = pack_of(
+        torrent.name, torrent.season, torrent.episode, torrent.episode_end, media.season, seasons
+    )
+    return replace(wanted, special=media.special and not torrent.is_pack, pack=pack)
+
+
+class Streams:
+    def __init__(
+        self, settings: Settings, catalogue: Catalogue, metadata: Metadata, http: httpx.AsyncClient
+    ):
+        self._settings = settings
+        self._catalogue = catalogue
+        self._metadata = metadata
+        self._http = http
+        self._availability = {
+            "torbox": TTLCache(settings.cache_ttl),
+            "realdebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
+        }
+        self._links = TTLCache(LINK_TTL)
+
+    async def find(
+        self, config: UserConfig, type_: str, raw_id: str, base_url: str, ip: str = ""
+    ) -> list[dict]:
+        """``base_url`` is the user's own: play links are built on it."""
+        media = await self._metadata.resolve_id(type_, raw_id)
+        if media is None:
+            return []
+        candidates = self._rank(await self._candidates(media), config)[:MAX_CANDIDATES]
+        if not candidates:
+            return []
+        hashes = [c.torrent.infohash for c in candidates]
+        debrid = connect(config.service, config.api_key, self._http, ip)
+        available, title = await asyncio.gather(
+            self._availability[config.service].get(
+                (config.account, tuple(hashes)), lambda: debrid.availability(hashes)
+            ),
+            self._metadata.title(media),
+        )
+
+        results = []
+        for candidate in candidates:
+            torrent = candidate.torrent
+            state = available.get(torrent.infohash, Availability(cached=False))
+            if state.cached is False and not config.uncached:
+                continue
+            file = None
+            if state.files:
+                file = _wanted(torrent.infohash, torrent, media, title).find(state.files)
+                if file is None:
+                    continue  # cached, but this episode is not in it
+            tags = merge_tags(torrent.name, file.name if file else "")
+            results.append(_Result(torrent, tags, state.cached, file))
+
+        limit_bytes = config.max_size_gb * 1024**3
+        if limit_bytes:
+            # the size of a whole pack says nothing about the episode inside it
+            results = [r for r in results if r.is_whole_pack(media) or r.size <= limit_bytes]
+        results = self._rank_results(results, config, media)
+        name, description = config.templates()
+        service = SERVICES[config.service]
+
+        play_url = f"{base_url}/play/{type_}/{quote(raw_id, safe=':')}"
+        streams = []
+        for r in results[: min(config.max_results, self._settings.max_results)]:
+            card = Card(
+                addon=self._settings.addon_name,
+                service=service.short,
+                service_name=service.name,
+                cached=r.cached,
+                title=title.name if title else guess_title(r.torrent.name),
+                year=title.year if title and media.type == "movie" else "",
+                season=media.season,
+                episode=media.episode,
+                release=r.torrent.name,
+                tags=r.tags,
+                size=r.size,
+                is_whole_pack=r.is_whole_pack(media),
+                filename=r.file.name if r.file else "",
+            ).values()
+            hints = {"bingeGroup": f"redalia-{config.service}-{r.tags.resolution or 'other'}"}
+            if r.file:
+                hints["filename"] = card["filename"]
+                hints["videoSize"] = r.file.size
+            streams.append(
+                {
+                    # no "title": Stremio treats it as an alias of "description" and
+                    # rejects the whole answer when both are there
+                    "name": name.render(card),
+                    "description": description.render(card),
+                    "url": f"{play_url}/{r.torrent.infohash}",
+                    "behaviorHints": hints,
+                }
+            )
+        return streams
+
+    async def play(
+        self, config: UserConfig, type_: str, raw_id: str, infohash: str, ip: str = ""
+    ) -> str | None:
+        """A direct link, or None when the request makes no sense."""
+        media = await self._metadata.resolve_id(type_, raw_id)
+        if media is None:
+            return None
+        torrent = await self._catalogue.torrent(infohash)
+        title = await self._metadata.title(media)
+        wanted = _wanted(infohash, torrent, media, title)
+        debrid = connect(config.service, config.api_key, self._http, ip)
+        # Players open the same address many times: seeking must not start over.
+        return await self._links.get(
+            (config.account, wanted), lambda: debrid.link(wanted, config.uncached)
+        )
+
+    async def _candidates(self, media: Media) -> list[Torrent]:
+        if media.type == "movie":
+            return await self._catalogue.movie(media.imdb_id)
+        return await self._catalogue.episode(media.imdb_id, media.season, media.episode)
+
+    def _rank(self, torrents: list[Torrent], config: UserConfig) -> list[_Result]:
+        results = [_Result(t, merge_tags(t.name), None, None) for t in torrents]
+        if config.resolutions:
+            allowed = set(config.resolutions)
+            results = [r for r in results if (r.tags.resolution or OTHER_RESOLUTION) in allowed]
+        results.sort(key=lambda r: (resolution_rank(r.tags.resolution), r.size), reverse=True)
+        return results
+
+    @staticmethod
+    def _rank_results(results: list[_Result], config: UserConfig, media: Media) -> list[_Result]:
+        """Ready to play first, then as the user likes, with unopened packs after single files."""
+        readiness = {True: 2, None: 1, False: 0}
+
+        def key(r: _Result) -> tuple:
+            size = 0 if r.is_whole_pack(media) else r.size
+            quality = resolution_rank(r.tags.resolution)
+            order = (size, quality) if config.sort == "size" else (quality, size)
+            return (readiness[r.cached], *order)
+
+        return sorted(results, key=key, reverse=True)

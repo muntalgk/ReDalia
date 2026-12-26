@@ -1,0 +1,39 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste your API key or your addon link: whoever has the link can use your account.
+        Release under the wrong title? Report it to [Dalia](https://github.com/muntalgk/Dalia/issues).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: Movie or episode
+      placeholder: tt12637874, season 1, episode 3
+  - type: dropdown
+    id: service
+    attributes:
+      label: Debrid service
+      options: [TorBox, Real-Debrid]
+    validations:
+      required: true
+  - type: dropdown
+    id: instance
+    attributes:
+      label: Instance
+      options: [Public, Self-hosted]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, if self-hosted
+      render: text

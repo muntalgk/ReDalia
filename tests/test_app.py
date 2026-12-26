@@ -1,0 +1,127 @@
+import logging
+
+import pytest
+from conftest import EPISODE, MOVIE, SERIES
+
+TORBOX = "api.torbox.app/v1/api"
+KEY = "very-secret-key"
+
+
+@pytest.fixture(autouse=True)
+def torbox(network):
+    user = {"success": True, "data": {"plan": 1}}
+    network.on("GET", f"{TORBOX}/user/me", user)
+    network.on("POST", f"{TORBOX}/torrents/checkcached", {"success": True, "data": {}})
+
+
+def save(client, previous="", password="", **config):
+    config = {"service": "torbox", "api_key": KEY} | config
+    body = {"config": config, "previous": previous, "password": password}
+    return client.post("/api/config", json=body)
+
+
+def token(response):
+    return response.json()["manifest_url"].split("/")[-2]
+
+
+def test_pages(client):
+    assert client.get("/").headers["location"] == "/configure"
+    for path in ("/configure", "/some-token/configure"):
+        page = client.get(path)
+        assert page.status_code == 200
+        assert "script-src 'self'" in page.headers["content-security-policy"]
+    assert client.get("/health").json()["dalia"] == {"torrents": 6, "titles": 2}
+
+
+def test_manifests(client):
+    empty = client.get("/manifest.json").json()
+    assert empty["behaviorHints"] == {"configurable": True, "configurationRequired": True}
+    response = client.get(
+        save(client).json()["manifest_url"], headers={"Origin": "https://web.stremio.com"}
+    )
+    assert response.json()["behaviorHints"]["configurationRequired"] is False
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert response.headers["cache-control"] == "no-store"
+    assert client.get("/wrong/manifest.json").status_code == 404
+
+
+def test_base_url_wins_over_the_request(make_client):
+    client = make_client(base_url="https://public.example/")
+    assert save(client).json()["manifest_url"].startswith("https://public.example/")
+
+
+def test_editing_keeps_the_key_without_showing_it(client):
+    first = token(save(client, max_results=3))
+    shown = client.get(f"/{first}/config")
+    assert shown.json()["max_results"] == 3
+    assert "api_key" not in shown.json()
+    assert KEY not in shown.text
+
+    second = token(save(client, previous=first, api_key="", max_results=4))
+    config = client.app.state.codec.decode(second)
+    assert (config.api_key, config.max_results) == (KEY, 4)
+    # the key of a service is never sent to the other one
+    assert save(client, previous=first, api_key="", service="realdebrid").status_code == 400
+
+
+def test_a_refused_key_is_not_saved(client, network):
+    network.on("GET", f"{TORBOX}/user/me", {"success": False, "error": "BAD_TOKEN"}, 401)
+    response = save(client)
+    assert (response.status_code, response.json()["detail"]) == (400, "invalid_key")
+
+
+def test_validation_errors_do_not_repeat_the_key(client):
+    response = save(client, max_results=0)
+    assert response.status_code == 422
+    assert KEY not in response.text
+
+
+def test_the_key_stays_out_of_the_logs(client, caplog):
+    caplog.set_level(logging.DEBUG, logger="redalia")
+    made = token(save(client))
+    client.get(f"/{made}/stream/movie/{MOVIE}.json")
+    assert "/{token}/stream/" in caplog.text
+    assert made not in caplog.text
+    assert KEY not in caplog.text
+
+
+def test_password(make_client):
+    client = make_client(access_password="open sesame")
+    assert client.get("/api/options").json()["password_required"] is True
+    assert save(client, password="nope").status_code == 403
+    assert save(client, password="open sesame").status_code == 200
+
+
+def test_rate_limits(make_client):
+    client = make_client(rate_limit=2)
+    assert [client.post("/api/preview", json={}).status_code for _ in range(3)] == [200, 200, 429]
+    assert [save(client).status_code for _ in range(11)][-2:] == [200, 429]
+
+
+def test_preview(client):
+    cards = client.post("/api/preview", json={"preset": "byzzio", "service": "realdebrid"}).json()
+    assert cards[0]["name"] == "[RD⚡] ReDalia 2160p"
+    assert "📁 Il Dottor Dalia · S01E03" in cards[0]["description"]
+    assert client.post("/api/preview", json={"name_template": "{nope}"}).status_code == 422
+
+
+def test_play_rejects_strange_requests(client):
+    base = f"/{token(save(client))}/play/movie/{MOVIE}"
+    assert client.get(f"{base}/nothex").status_code == 404
+    assert client.get(f"/{token(save(client))}/play/movie/xx/{'a' * 40}").status_code == 404
+
+
+def test_zilean_api(client):
+    query = {"Query": "fallout", "Season": 1, "Episode": 3}
+    found = {t["info_hash"]: t for t in client.get("/dmm/filtered", params=query).json()}
+    episode = found[EPISODE]
+    assert episode["raw_title"] == "Fallout.S01E03.1080p.WEB-DL.ITA.ENG.H264-GRP"
+    assert (episode["size"], episode["imdb_id"]) == (str(3 * 2**30), SERIES)
+    assert (episode["seasons"], episode["episodes"]) == ([1], [3])
+    assert len(client.get("/dmm/filtered", params={"ImdbId": MOVIE}).json()) == 2
+    assert len(client.post("/dmm/search", json={"queryText": "toy story"}).json()) == 2
+
+
+def test_zilean_api_can_be_turned_off(make_client):
+    client = make_client(zilean_api_enabled=False)
+    assert client.get("/dmm/filtered").status_code == 404

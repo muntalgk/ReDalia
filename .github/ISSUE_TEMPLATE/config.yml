@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Release under the wrong title
+    url: https://github.com/muntalgk/Dalia/issues
+    about: Mistakes in the index are fixed in Dalia.
+  - name: Security problem
+    url: https://github.com/muntalgk/redalia/security/advisories/new
+    about: Report it privately.

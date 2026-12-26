@@ -1,0 +1,299 @@
+"use strict";
+
+// Italian lives in the page; everything else is here.
+const TEXT = {
+  en: {
+    intro: "Italian movies and series on Stremio, through your TorBox or Real-Debrid account.",
+    powered: "Releases come from",
+    account: "Your account",
+    key: "API key",
+    find_key: "Where to find the key",
+    rd_note: "Real-Debrid does not say in advance what is cached. Results with ⚡ are already in your account, the others are checked when you open them.",
+    password: "Password of this instance",
+    text: "Text of the results",
+    name: "Name",
+    description: "Description",
+    template_help: "Tap a variable to insert it. What you write between [[ and ]] disappears when the variables inside it are empty.",
+    results: "Which results",
+    resolutions: "Resolutions",
+    sort: "Sort by",
+    by_quality: "Quality",
+    by_size: "Size",
+    max_results: "Results at most",
+    max_size: "Maximum size (GB)",
+    no_limit: "No limit",
+    uncached: "When a release is not cached, download it to my account",
+    create: "Create my addon",
+    install: "Install in Stremio",
+    copy: "Copy the link",
+    link_help: "The link contains your key in encrypted form. Anyone who has it can use your account through this addon: do not share it.",
+    privacy: "This instance does not store your key: it stays encrypted in the link of your addon.",
+    preview: "How it looks in Stremio",
+    stats: ", an index of {torrents} torrents for {titles} titles",
+    copied: "Link copied",
+    copy_failed: "The browser did not allow copying. Copy the address of the Install button instead.",
+    keep_key: "Leave empty to keep the current key",
+    byzzio: "Byzzio", compact: "Compact", full: "Full", plain: "Plain", custom: "Custom",
+    other: "Other",
+    missing_key: "Enter your API key.",
+    invalid_key: "The service did not accept this key. Check that it is complete and that your subscription is active.",
+    limit: "The service is limiting requests for your account. Try again in a few minutes.",
+    "wrong password": "The password of this instance is wrong.",
+    "too many requests": "Too many attempts. Wait a minute and try again.",
+    invalid: "Some values are not valid. Check numbers and variables in the text.",
+    unavailable: "The service is not answering. Try again in a moment.",
+    old_link: "This link was made with a different instance key. Enter your API key to create a new one.",
+  },
+  it: {
+    stats: ", un indice di {torrents} torrent per {titles} titoli",
+    copied: "Link copiato",
+    copy_failed: "Il browser non ha permesso la copia. Copia l'indirizzo del pulsante Installa.",
+    no_limit: "Nessun limite",
+    keep_key: "Lascia vuoto per tenere la chiave attuale",
+    byzzio: "Byzzio", compact: "Compatto", full: "Completo", plain: "Essenziale", custom: "Personalizzato",
+    other: "Altre",
+    missing_key: "Inserisci la tua chiave API.",
+    invalid_key: "Il servizio non ha accettato la chiave. Controlla che sia completa e che l'abbonamento sia attivo.",
+    limit: "Il servizio sta limitando le richieste del tuo account. Riprova tra qualche minuto.",
+    "wrong password": "La password di questa istanza è sbagliata.",
+    "too many requests": "Troppi tentativi. Aspetta un minuto e riprova.",
+    invalid: "Alcuni valori non sono validi. Controlla i numeri e le variabili nel testo.",
+    unavailable: "Il servizio non risponde. Riprova tra poco.",
+    old_link: "Questo link è stato creato con un'altra chiave dell'istanza. Inserisci la tua chiave API per crearne uno nuovo.",
+  },
+};
+const KEY_PAGES = {
+  torbox: "https://torbox.app/settings",
+  realdebrid: "https://real-debrid.com/apitoken",
+};
+
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+const field = form.elements;
+const token = location.pathname.match(/^\/([^/]+)\/configure$/)?.[1] ?? "";
+
+let language = navigator.language.startsWith("it") ? "it" : "en";
+let options;
+let savedService = ""; // the service whose key is already inside the token
+let lastTemplate = field.description_template;
+
+for (const node of document.querySelectorAll("[data-t]")) TEXT.it[node.dataset.t] = node.textContent;
+
+const t = (key) => TEXT[language][key] ?? key;
+
+function translate() {
+  document.documentElement.lang = language;
+  $("language").textContent = language === "it" ? "English" : "Italiano";
+  $("language").lang = language === "it" ? "en" : "it";
+  for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  field.max_size_gb.placeholder = t("no_limit");
+  const { torrents, titles } = options.dalia;
+  const number = (n) => n.toLocaleString(language, { useGrouping: "always" });
+  $("stats").textContent = torrents
+    ? t("stats").replace("{torrents}", number(torrents)).replace("{titles}", number(titles))
+    : "";
+  showService();
+}
+
+function showService() {
+  const service = field.service.value;
+  $("key-link").href = KEY_PAGES[service];
+  $("rd-note").hidden = service !== "realdebrid";
+  field.api_key.placeholder = savedService === service ? t("keep_key") : "";
+}
+
+function choice(type, name, value, label) {
+  const node = document.createElement("label");
+  const input = Object.assign(document.createElement("input"), { type, name, value });
+  const span = document.createElement("span");
+  if (TEXT.it[label]) span.dataset.t = label;
+  span.textContent = label;
+  node.append(input, span);
+  return node;
+}
+
+function build() {
+  document.title = $("addon").textContent = options.addon;
+  $("password-field").hidden = !options.password_required;
+  field.max_results.max = options.max_results;
+  field.max_results.value = Math.min(10, options.max_results);
+  $("presets").append(
+    ...[...Object.keys(options.presets), "custom"].map((p) => choice("radio", "preset", p, p)),
+  );
+  field.preset.value = "byzzio";
+  $("resolutions").append(
+    ...options.resolutions.map((r) => choice("checkbox", "resolutions", r, r)),
+  );
+  for (const box of field.resolutions) box.checked = true;
+  $("variables").append(
+    ...options.variables.map((name) =>
+      Object.assign(document.createElement("button"), { type: "button", textContent: `{${name}}` }),
+    ),
+  );
+}
+
+function fill(config) {
+  field.service.value = savedService = config.service;
+  field.preset.value = config.preset;
+  field.name_template.value = config.name_template;
+  field.description_template.value = config.description_template;
+  if (config.resolutions.length)
+    for (const box of field.resolutions) box.checked = config.resolutions.includes(box.value);
+  field.sort.value = config.sort;
+  field.max_results.value = config.max_results;
+  field.max_size_gb.value = config.max_size_gb || "";
+  field.uncached.checked = config.uncached;
+}
+
+const templates = () => {
+  const custom = field.preset.value === "custom";
+  return {
+    preset: field.preset.value,
+    name_template: custom ? field.name_template.value : "",
+    description_template: custom ? field.description_template.value : "",
+  };
+};
+
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(Array.isArray(data.detail) || response.status === 422 ? "invalid" : data.detail);
+  return data;
+}
+
+let previewTimer;
+let previewNumber = 0;
+function preview(delay = 0) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const number = ++previewNumber;
+    try {
+      const cards = await api("/api/preview", { service: field.service.value, ...templates() });
+      if (number !== previewNumber) return;
+      $("preview").replaceChildren(
+        ...cards.map(({ name, description }) => {
+          const node = document.createElement("div");
+          node.className = "result";
+          const title = document.createElement("strong");
+          title.textContent = name;
+          const text = document.createElement("div");
+          text.textContent = description;
+          node.append(title, text);
+          return node;
+        }),
+      );
+    } catch {
+      // an unfinished variable while typing: keep the last good preview
+    }
+  }, delay);
+}
+
+let previousPreset = "byzzio";
+function presetChanged() {
+  const preset = field.preset.value;
+  if (preset === "custom" && !field.name_template.value)
+    [field.name_template.value, field.description_template.value] = options.presets[previousPreset];
+  if (preset !== "custom") previousPreset = preset;
+  $("editor").hidden = preset !== "custom";
+}
+
+function showError(key) {
+  $("error").textContent = key ? (TEXT[language][key] ?? t("unavailable")) : "";
+}
+
+form.addEventListener("input", (event) => {
+  $("done").hidden = true; // the link no longer matches the choices
+  showError("");
+  if (event.target.name === "service") showService();
+  if (event.target.name === "preset") presetChanged();
+  preview(event.target.tagName === "TEXTAREA" ? 250 : 0);
+});
+
+form.addEventListener("focusin", (event) => {
+  if (event.target.tagName === "TEXTAREA") lastTemplate = event.target;
+});
+
+$("variables").addEventListener("click", (event) => {
+  if (event.target.tagName !== "BUTTON") return;
+  const { selectionStart, selectionEnd } = lastTemplate;
+  lastTemplate.setRangeText(event.target.textContent, selectionStart, selectionEnd, "end");
+  lastTemplate.focus();
+  lastTemplate.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+$("language").addEventListener("click", () => {
+  language = language === "it" ? "en" : "it";
+  showError("");
+  translate();
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showError("");
+  const service = field.service.value;
+  if (!field.api_key.value.trim() && savedService !== service) {
+    showError("missing_key");
+    field.api_key.focus();
+    return;
+  }
+  const chosen = [...field.resolutions].filter((box) => box.checked).map((box) => box.value);
+  const submit = form.querySelector("[type=submit]");
+  submit.disabled = true;
+  try {
+    const { manifest_url } = await api("/api/config", {
+      previous: token,
+      password: field.password.value,
+      config: {
+        service,
+        api_key: field.api_key.value.trim(),
+        language,
+        ...templates(),
+        resolutions: chosen.length === field.resolutions.length ? [] : chosen,
+        sort: field.sort.value,
+        max_results: Number(field.max_results.value) || 10,
+        max_size_gb: Number(field.max_size_gb.value) || 0,
+        uncached: field.uncached.checked,
+      },
+    });
+    $("install").href = manifest_url.replace(/^https?:/, "stremio:");
+    $("copy").dataset.url = manifest_url;
+    $("copy").textContent = t("copy");
+    $("done").hidden = false;
+    $("done").focus();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("copy").dataset.url);
+    $("copy").textContent = t("copied");
+  } catch {
+    showError("copy_failed");
+  }
+});
+
+(async () => {
+  options = await (await fetch("/api/options")).json();
+  build();
+  let expired = false;
+  if (token) {
+    const response = await fetch(`/${token}/config`);
+    if (response.ok) {
+      const config = await response.json();
+      fill(config);
+      language = config.language;
+    } else expired = true;
+  }
+  translate();
+  presetChanged();
+  preview();
+  if (expired) showError("old_link");
+})();
