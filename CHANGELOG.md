@@ -16,3 +16,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Docker images for amd64 and arm64, and a compose file for public instances with HTTPS included.
 - API compatible with Zilean, to use Dalia from other addons.
 - Optional Torznab feed, for AIOStreams, Prowlarr, Sonarr and Radarr (`TORZNAB_API_ENABLED`).
+- Optional anonymous usage totals for Prometheus (`METRICS_ENABLED`).

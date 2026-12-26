@@ -188,6 +188,7 @@ All settings are optional environment variables, explained in [`.env.example`](.
 | `DALIA_REFRESH_INTERVAL` | `21600` | Seconds between checks for a new index |
 | `ZILEAN_API_ENABLED` | `true` | Lets [other addons](#use-from-other-addons) search Dalia as they do with Zilean |
 | `TORZNAB_API_ENABLED` | `false` | Adds the [Torznab feed](#use-from-other-addons), for AIOStreams, Prowlarr, Sonarr and Radarr |
+| `METRICS_ENABLED` | `false` | Anonymous usage totals for Prometheus at `/metrics` |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identity of the addon |
 | `MAX_RESULTS` | `50` | Most results a user can ask for |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Listen address |
@@ -283,7 +284,8 @@ curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep
 
 The instance writes no key, link or viewer address to disk or logs. Whoever runs it could still read
 the keys that pass through: if you do not trust the operator, host your own. Your address is sent to
-the debrid service, which uses it to pick the nearest server. See [SECURITY.md](SECURITY.md).
+the debrid service, which uses it to pick the nearest server. An instance may count requests and
+active accounts, only as totals. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

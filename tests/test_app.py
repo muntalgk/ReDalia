@@ -134,3 +134,18 @@ def test_zilean_api_leaves_out_packs_of_other_seasons(client):
     query = {"ImdbId": SERIES, "Season": 1}
     found = {t["info_hash"] for t in client.get("/dmm/filtered", params=query).json()}
     assert SEASON in found and COMPLETE not in found
+
+
+def test_metrics_are_totals_without_names(client, make_client):
+    assert client.get("/metrics").status_code == 404
+    counted = make_client(metrics_enabled=True)
+    assert 'route="/api/config",status="200"} 0\n' in counted.get("/metrics").text
+    made = token(save(counted))
+    for _ in range(2):
+        counted.get(f"/{made}/manifest.json")
+    text = counted.get("/metrics").text
+    assert 'redalia_requests_total{route="/api/config",status="200"} 1\n' in text
+    assert 'redalia_requests_total{route="/{token}/manifest.json",status="200"} 2\n' in text
+    assert "redalia_active_accounts 1\n" in text
+    assert made not in text
+    assert KEY not in text
