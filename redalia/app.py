@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import hashlib
 import ipaddress
 import logging
 import secrets
@@ -14,7 +15,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -73,6 +74,15 @@ class PreviewRequest(BaseModel):
 
 class ZileanSearch(BaseModel):
     queryText: str = Field(default="", max_length=300)  # noqa: N815 - Zilean's own name
+
+
+def _configure_page() -> str:
+    """Caches may hold the script and style for hours: a new version gets a new address."""
+    page = (STATIC / "configure.html").read_text(encoding="utf-8")
+    for name in ("configure.css", "configure.js"):
+        version = hashlib.sha256((STATIC / name).read_bytes()).hexdigest()[:10]
+        page = page.replace(f"/static/{name}", f"/static/{name}?v={version}")
+    return page
 
 
 def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
@@ -181,6 +191,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     # --- pages -----------------------------------------------------------------------
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    page = _configure_page()
 
     @app.get("/")
     async def home() -> RedirectResponse:
@@ -188,8 +199,8 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
 
     @app.get("/configure")
     @app.get("/{token}/configure")
-    async def configure() -> FileResponse:
-        return FileResponse(STATIC / "configure.html")
+    async def configure() -> HTMLResponse:
+        return HTMLResponse(page)
 
     @app.get("/health")
     async def health() -> JSONResponse:

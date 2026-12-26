@@ -16,7 +16,7 @@ VARIABLES = (
 )  # fmt: skip
 
 PRESETS = {  # name -> (name template, description template)
-    "byzzio": (
+    "classic": (
         "[{service}{cached}] {addon}[[ {resolution}]]",
         "📁 {title}[[ ({year})]][[ · {episode}]]\n"
         "[[🎞️ {source}  ]][[🎨 {hdr}  ]][[🧬 {codec}]]\n"

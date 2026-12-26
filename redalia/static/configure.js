@@ -33,7 +33,7 @@ const TEXT = {
     copied: "Link copied",
     copy_failed: "The browser did not allow copying. Copy the address of the Install button instead.",
     keep_key: "Leave empty to keep the current key",
-    byzzio: "Byzzio", compact: "Compact", full: "Full", plain: "Plain", custom: "Custom",
+    classic: "Classic", compact: "Compact", full: "Full", plain: "Plain", custom: "Custom",
     other: "Other",
     missing_key: "Enter your API key.",
     invalid_key: "The service did not accept this key. Check that it is complete and that your subscription is active.",
@@ -50,7 +50,7 @@ const TEXT = {
     copy_failed: "Il browser non ha permesso la copia. Copia l'indirizzo del pulsante Installa.",
     no_limit: "Nessun limite",
     keep_key: "Lascia vuoto per tenere la chiave attuale",
-    byzzio: "Byzzio", compact: "Compatto", full: "Completo", plain: "Essenziale", custom: "Personalizzato",
+    classic: "Classico", compact: "Compatto", full: "Completo", plain: "Essenziale", custom: "Personalizzato",
     other: "Altre",
     missing_key: "Inserisci la tua chiave API.",
     invalid_key: "Il servizio non ha accettato la chiave. Controlla che sia completa e che l'abbonamento sia attivo.",
@@ -120,7 +120,7 @@ function build() {
   $("presets").append(
     ...[...Object.keys(options.presets), "custom"].map((p) => choice("radio", "preset", p, p)),
   );
-  field.preset.value = "byzzio";
+  field.preset.value = "classic";
   $("resolutions").append(
     ...options.resolutions.map((r) => choice("checkbox", "resolutions", r, r)),
   );
@@ -192,7 +192,7 @@ function preview(delay = 0) {
   }, delay);
 }
 
-let previousPreset = "byzzio";
+let previousPreset = "classic";
 function presetChanged() {
   const preset = field.preset.value;
   if (preset === "custom" && !field.name_template.value)

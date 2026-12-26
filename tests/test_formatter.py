@@ -14,8 +14,8 @@ def card(**changes):
     return Card(**values | changes)
 
 
-def test_the_byzzio_preset_looks_like_byzzio():
-    name, description = (Template(t).render(card().values()) for t in PRESETS["byzzio"])
+def test_the_classic_preset():
+    name, description = (Template(t).render(card().values()) for t in PRESETS["classic"])
     assert name == "[TB⚡] ReDalia 2160p"
     assert description == (
         "📁 Fallout · S01E03\n"
