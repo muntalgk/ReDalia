@@ -159,6 +159,7 @@ def test_plain_numbers_mean_the_same_file_in_the_list_and_on_play(client, torbox
         (fail("DOWNLOAD_NOT_CACHED"), 404, "not_cached"),
         (fail("ACTIVE_LIMIT"), 429, "limit"),
         (fail("BAD_TOKEN"), 401, "invalid_key"),
+        (fail("AUTH_ERROR"), 403, "invalid_key"),
         (fail("ITEM_NOT_ALLOWED"), 403, "blocked"),
         (ok({"torrent_id": 9, "details": {"download_present": False, "files": []}}), 200, "downloading"),
         ("<html>", 502, "error"),
