@@ -1,4 +1,5 @@
 import logging
+import re
 
 import pytest
 from conftest import COMPLETE, EPISODE, MOVIE, SEASON, SERIES
@@ -30,6 +31,8 @@ def test_pages(client):
         page = client.get(path)
         assert page.status_code == 200
         assert "script-src 'self'" in page.headers["content-security-policy"]
+        assets = re.findall(r"/static/configure\.(?:css|js)\?v=\w+", page.text)
+        assert [client.get(url).status_code for url in assets] == [200, 200]
     assert client.get("/health").json()["dalia"] == {"torrents": 6, "titles": 2}
 
 
@@ -99,7 +102,7 @@ def test_rate_limits(make_client):
 
 
 def test_preview(client):
-    cards = client.post("/api/preview", json={"preset": "byzzio", "service": "realdebrid"}).json()
+    cards = client.post("/api/preview", json={"preset": "classic", "service": "realdebrid"}).json()
     assert cards[0]["name"] == "[RD⚡] ReDalia 2160p"
     assert "📁 Il Dottor Dalia · S01E03" in cards[0]["description"]
     assert client.post("/api/preview", json={"name_template": "{nope}"}).status_code == 422

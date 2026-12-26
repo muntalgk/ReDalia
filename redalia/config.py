@@ -22,7 +22,7 @@ class UserConfig(BaseModel):
     api_key: str = Field(default="", max_length=200, pattern=r"^[A-Za-z0-9_.\-]*$", repr=False)
     language: Literal["it", "en"] = "it"
 
-    preset: str = "byzzio"
+    preset: str = "classic"
     name_template: str = Field(default="", max_length=TEMPLATE_MAX)
     description_template: str = Field(default="", max_length=TEMPLATE_MAX)
 
