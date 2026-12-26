@@ -6,6 +6,8 @@
 
 **Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox o Real-Debrid.
 
+### [▶ Provalo sull'istanza pubblica](https://redalia.stream/configure)
+
 [🇬🇧 Read in English](README.md) · **Italiano**
 
 [![CI](https://github.com/muntalgk/redalia/actions/workflows/ci.yml/badge.svg)](https://github.com/muntalgk/redalia/actions/workflows/ci.yml)
@@ -19,8 +21,8 @@ ReDalia è un addon per [Stremio](https://www.stremio.com) basato su
 [Dalia](https://github.com/muntalgk/Dalia), un indice di release italiane. Inserisci la chiave API
 del tuo servizio debrid, scegli l'aspetto dei risultati e installa il link che ottieni.
 
-Un'istanza serve quante persone vuoi, ognuna con la propria chiave. Puoi usarne una pubblica o
-ospitare la tua. ReDalia sta a Dalia come [Zilean](https://github.com/iPromKnight/zilean) sta alle
+Un'istanza serve quante persone vuoi, ognuna con la propria chiave. Puoi usare
+[quella pubblica](https://redalia.stream/configure) o ospitare la tua. ReDalia sta a Dalia come [Zilean](https://github.com/iPromKnight/zilean) sta alle
 hashlist di Debrid Media Manager, e [altri addon possono
 cercarci dentro](#usarlo-da-altri-addon) come fanno con Zilean.
 
