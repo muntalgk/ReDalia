@@ -6,7 +6,7 @@
 
 Italian movies and series on Stremio, through your own TorBox or Real-Debrid account.
 
-**English** · [Italiano](README.it.md)
+**English** · [🇮🇹 Leggi in italiano](README.it.md)
 
 [![CI](https://github.com/muntalgk/redalia/actions/workflows/ci.yml/badge.svg)](https://github.com/muntalgk/redalia/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12+-7A1F3D)](pyproject.toml)
@@ -21,7 +21,8 @@ debrid service, choose how the results should look, and install the link you get
 
 One instance serves any number of people, each with their own key. You can use a public one or host
 yours. ReDalia is to Dalia what [Zilean](https://github.com/iPromKnight/zilean) is to the
-Debrid Media Manager hashlists, and other addons can query it [in the same way](#zilean-api).
+Debrid Media Manager hashlists, and [other addons can search it](#use-from-other-addons) as
+they do with Zilean.
 
 ```text
 [TB⚡] ReDalia 2160p
@@ -165,7 +166,7 @@ All settings are optional environment variables, explained in [`.env.example`](.
 | `ACCESS_PASSWORD` | | Password needed to create a link |
 | `DALIA_URL` | Dalia on GitHub | Address or path of the index |
 | `DALIA_REFRESH_INTERVAL` | `21600` | Seconds between checks for a new index |
-| `ZILEAN_API_ENABLED` | `true` | Zilean-compatible API |
+| `ZILEAN_API_ENABLED` | `true` | Lets [other addons](#use-from-other-addons) search Dalia |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identity of the addon |
 | `MAX_RESULTS` | `50` | Most results a user can ask for |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Listen address |
@@ -200,10 +201,25 @@ Choose *Custom* on the configuration page and write the name and description of 
 | `{release}`, `{filename}` | Full name of the torrent, and of the file |
 | `{index}` | Dalia |
 
-## Zilean API
+## Use from other addons
 
-Addons that support Zilean can use ReDalia in its place: give them the address of the instance as
-the Zilean URL.
+You do not need this to watch something with ReDalia: it is for people who run other addons.
+
+[Zilean](https://github.com/iPromKnight/zilean) is a search service for torrents. Addons such as
+Comet ask it "what do you have for this title?" and get a list back. ReDalia answers the same
+question in the same way, but looks in Dalia. An addon that can ask Zilean can then find the Italian
+releases too, without knowing that Dalia exists.
+
+| Addon | How to add ReDalia |
+|---|---|
+| [Comet](https://github.com/g0ldyy/comet) | `SCRAPE_ZILEAN=true` and `ZILEAN_URL=https://redalia.example.com`. It also takes a list, to keep Zilean as well: `ZILEAN_URL='["https://zilean.example.com", "https://redalia.example.com"]'` |
+| [AIOStreams](https://github.com/Viren070/AIOStreams) | Not as Zilean: it uses the Torznab side of Zilean, which ReDalia does not have. Add your ReDalia link as a custom addon |
+
+Only names, sizes and hashes from Dalia, which are already public, go through here: no API key is
+asked or shown. `ZILEAN_API_ENABLED=false` turns it off.
+
+<details>
+<summary>For developers</summary>
 
 ```sh
 curl "http://localhost:7166/dmm/filtered?ImdbId=tt12637874&Season=1&Episode=3"
@@ -211,7 +227,9 @@ curl "http://localhost:7166/dmm/filtered?Query=fallout"
 ```
 
 `Query` looks for words in the release name, in any order. `POST /dmm/search` with
-`{"queryText": "fallout"}` works too.
+`{"queryText": "fallout"}` works too. The other addresses of Zilean, such as `/torznab`, are not there.
+
+</details>
 
 ## Privacy
 
