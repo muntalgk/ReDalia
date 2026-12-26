@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ReDalia</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/configure.css">
+  <script src="/static/configure.js" defer></script>
+</head>
+<body>
+<main>
+  <form id="form" novalidate>
+    <header>
+      <img src="/static/logo.svg" alt="" width="56" height="56">
+      <button type="button" id="language" lang="en">English</button>
+      <h1 id="addon">ReDalia</h1>
+      <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox o Real-Debrid.</p>
+      <p class="sponsor"><span data-t="powered">Le release arrivano da</span>
+        <a href="https://github.com/muntalgk/Dalia" target="_blank" rel="noopener">Dalia</a><span id="stats"></span>.</p>
+    </header>
+
+    <fieldset>
+      <legend data-t="account">Il tuo account</legend>
+      <div class="choices">
+        <label><input type="radio" name="service" value="torbox" checked><span>TorBox</span></label>
+        <label><input type="radio" name="service" value="realdebrid"><span>Real-Debrid</span></label>
+      </div>
+      <label class="field">
+        <span data-t="key">Chiave API</span>
+        <input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="key-help">
+      </label>
+      <p class="help" id="key-help"><a id="key-link" target="_blank" rel="noopener" data-t="find_key">Dove trovo la chiave</a></p>
+      <p class="help" id="rd-note" hidden data-t="rd_note">Real-Debrid non dice in anticipo cosa è in cache. I risultati con ⚡ sono già nel tuo account, gli altri si verificano quando li apri.</p>
+      <label class="field" id="password-field" hidden>
+        <span data-t="password">Password di questa istanza</span>
+        <input type="password" name="password" autocomplete="off" maxlength="200">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="text">Testo dei risultati</legend>
+      <div class="choices" id="presets"></div>
+      <div id="editor" hidden>
+        <label class="field">
+          <span data-t="name">Nome</span>
+          <textarea name="name_template" rows="2" maxlength="1000" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span data-t="description">Descrizione</span>
+          <textarea name="description_template" rows="6" maxlength="1000" spellcheck="false"></textarea>
+        </label>
+        <p class="help" data-t="template_help">Tocca una variabile per inserirla. Ciò che scrivi tra [[ e ]] sparisce quando le variabili al suo interno sono vuote.</p>
+        <div id="variables"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="results">Quali risultati</legend>
+      <span class="label" id="resolutions-label" data-t="resolutions">Risoluzioni</span>
+      <div class="choices" id="resolutions" role="group" aria-labelledby="resolutions-label"></div>
+      <div class="row">
+        <label class="field">
+          <span data-t="sort">Ordina per</span>
+          <select name="sort">
+            <option value="quality" data-t="by_quality">Qualità</option>
+            <option value="size" data-t="by_size">Dimensione</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-t="max_results">Risultati al massimo</span>
+          <input type="number" name="max_results" min="1" max="100" value="10">
+        </label>
+        <label class="field">
+          <span data-t="max_size">Dimensione massima (GB)</span>
+          <input type="number" name="max_size_gb" min="0" max="1000" step="any" placeholder="Nessun limite">
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="uncached">
+        <span data-t="uncached">Se una release non è in cache, scaricala nel mio account</span>
+      </label>
+    </fieldset>
+
+    <div id="actions">
+      <button type="submit" data-t="create">Crea il mio addon</button>
+      <p id="error" role="alert"></p>
+      <div id="done" tabindex="-1" hidden>
+        <a id="install" class="button" data-t="install">Installa in Stremio</a>
+        <button type="button" id="copy" data-t="copy">Copia il link</button>
+        <p class="help" data-t="link_help">Il link contiene la tua chiave in forma cifrata. Chi lo ha può usare il tuo account tramite questo addon: non condividerlo.</p>
+      </div>
+      <p class="help" data-t="privacy">Questa istanza non salva la tua chiave: resta cifrata nel link del tuo addon.</p>
+    </div>
+  </form>
+
+  <aside aria-labelledby="preview-title">
+    <div class="screen">
+      <h2 id="preview-title" data-t="preview">Così in Stremio</h2>
+      <div id="preview" aria-live="polite"></div>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

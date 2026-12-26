@@ -1,0 +1,48 @@
+# A public instance: ReDalia behind Caddy, which obtains and renews the HTTPS certificate.
+# Needs a domain pointing to this machine, ports 80 and 443 open, and DOMAIN in .env.
+#
+#   docker compose -f compose.public.yaml up -d
+services:
+  redalia:
+    image: ghcr.io/muntalgk/redalia:${REDALIA_VERSION:-latest}
+    build: .
+    container_name: redalia
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BASE_URL: https://${DOMAIN:?set DOMAIN in .env}
+      PORT: "7166"
+      # No port is published: only Caddy can reach ReDalia, so its headers can be believed.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - redalia-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: redalia-caddy
+    restart: unless-stopped
+    depends_on:
+      - redalia
+    # Caddy keeps no access log unless told to: addresses contain the addon links.
+    command: caddy reverse-proxy --from ${DOMAIN} --to redalia:7166
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  redalia-data:
+  caddy-data:

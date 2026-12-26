@@ -1,0 +1,38 @@
+[project]
+name = "redalia"
+version = "0.1.0"
+description = "Stremio addon that plays the Italian releases indexed by Dalia through your own TorBox or Real-Debrid account."
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=45",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pydantic-settings>=2.6",
+    "uvicorn>=0.34",
+]
+
+[project.scripts]
+redalia = "redalia.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
+ignore = ["SIM905"]  # long word lists read better as text
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "S"]
+"scripts/*" = ["E501"]
