@@ -37,6 +37,7 @@ uv run scripts/check_live.py path/to/key-file
 | `redalia/streams.py` | From a request to the list of results, and from a click to a link |
 | `redalia/catalogue.py` | Local copy of Dalia: download, refresh, queries |
 | `redalia/debrid/` | One client per debrid service, all behind `base.py` |
+| `redalia/p2p.py` | Results without a debrid service: trackers, and which releases are safe to list |
 | `redalia/releases.py` | Reads release names: quality, languages, group |
 | `redalia/episodes.py` | Picks the file inside a torrent, or none when unsure |
 | `redalia/formatter.py` | Template language and presets |

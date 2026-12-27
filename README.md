@@ -4,7 +4,7 @@
 
 # ReDalia
 
-**A Stremio addon** for Italian movies and series, through your own TorBox or Real-Debrid account.
+**A Stremio addon** for Italian movies and series, through your own TorBox or Real-Debrid account, or P2P without a subscription.
 
 ### [▶ Try it on the public instance](https://redalia.stream/configure)
 
@@ -19,7 +19,7 @@
 
 ReDalia is a [Stremio](https://www.stremio.com) addon built on
 [Dalia](https://github.com/muntalgk/Dalia), an index of Italian releases. Enter the API key of your
-debrid service, choose how the results should look, and install the link you get.
+debrid service, or pick P2P, choose how the results should look, and install the link you get.
 
 One instance serves any number of people, each with their own key. You can use the
 [public one](https://redalia.stream/configure) or host yours. ReDalia is to Dalia what [Zilean](https://github.com/iPromKnight/zilean) is to the
@@ -46,13 +46,14 @@ cd redalia
 docker compose up -d
 ```
 
-Open <http://localhost:7166>, paste your API key and install the link in Stremio. To let other people
+Open <http://localhost:7166>, paste your API key or pick P2P, and install the link in Stremio. To let other people
 use it, see [Public instance](#public-instance).
 
 ## Features
 
 - **TorBox and Real-Debrid**, with the right file picked inside season packs, whole
   shows and film collections. When that cannot be told for sure, the release is left out.
+- **P2P without debrid**: no account and no key, for films and single episodes.
 - **Your text**: four presets, or your own template with a live preview.
 - **Your results**: resolutions, maximum size, order and number.
 - **No stored keys**: your configuration travels encrypted inside the addon link.
@@ -70,6 +71,20 @@ flowchart LR
 ```
 
 The video never passes through the ReDalia server.
+
+### Without debrid (P2P)
+
+Choose *P2P, without debrid* on the configuration page: no key is needed. ReDalia gives Stremio the
+torrent, and Stremio downloads it from the people who are sharing it.
+
+- **Your IP address is visible** to whoever uses the same torrent, and while you watch you share too.
+- **Many results may not start.** In a check of 420 releases in December 2026, the trackers knew
+  someone sharing about half of the films and a third of the episodes. Dalia does not have this
+  number, so ReDalia cannot warn you or put the best ones first: if one does not start, try another.
+- **Full seasons, groups of episodes and film collections are not listed.** The files inside are
+  unknown, and Stremio would open the largest one, whatever it is. Many series have fewer results
+  than with a debrid service, or none.
+- You need a Stremio app that can play torrents.
 
 ### TorBox and Real-Debrid differ
 
@@ -184,7 +199,7 @@ All settings are optional environment variables, explained in [`.env.example`](.
 | `BASE_URL` | from the request | Public address of the instance |
 | `SECRET_KEY` | generated | Encrypts the addon links |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Reverse proxies to trust |
-| `RATE_LIMIT` | `120` | Requests per minute, for each account or address |
+| `RATE_LIMIT` | `120` | Requests per minute, for each debrid account or address |
 | `ACCESS_PASSWORD` | | Password needed to create a link |
 | `DALIA_URL` | Dalia on GitHub | Address or path of the index |
 | `DALIA_REFRESH_INTERVAL` | `21600` | Seconds between checks for a new index |
@@ -215,7 +230,7 @@ Choose *Custom* on the configuration page and write the name and description of 
 | Variable | Example |
 |---|---|
 | `{addon}` | ReDalia |
-| `{service}`, `{service_name}` | TB, TorBox |
+| `{service}`, `{service_name}` | TB, TorBox (P2P for both without debrid) |
 | `{cached}` | ⚡ ready, ⏳ to be downloaded, empty when unknown |
 | `{title}`, `{year}`, `{episode}` | Fallout, 1995 (movies only), S01E03 |
 | `{resolution}`, `{source}`, `{hdr}`, `{codec}`, `{audio}` | 2160p, BluRay, HDR · DV, HEVC, Atmos · DD+ |
@@ -283,6 +298,9 @@ curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep
 </details>
 
 ## Privacy
+
+With P2P, the people who use the same torrent see your address: see
+[Without debrid](#without-debrid-p2p).
 
 The instance writes no key, link or viewer address to disk or logs. Whoever runs it could still read
 the keys that pass through: if you do not trust the operator, host your own. Your address is sent to

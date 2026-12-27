@@ -12,4 +12,6 @@ Do not include API keys or addon links in a report or in a public issue.
   the keys. People who do not trust the operator of an instance should host their own.
 - The instance writes no key, link or viewer address to disk or to its logs. A reverse proxy in front
   of it may log full addresses, links included: turn that off, as described in the README.
-- To revoke a link, reset the API key on the debrid service.
+- A P2P link contains no key. Whoever watches through it shows their address to the other people on
+  the same torrent.
+- To revoke a debrid link, reset the API key on the debrid service.

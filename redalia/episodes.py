@@ -287,6 +287,11 @@ _COLLECTION_RE = re.compile(
 )
 
 
+def is_collection(release: str) -> bool:
+    """Whether the name of a release announces more than one film."""
+    return bool(_COLLECTION_RE.search(re.sub(r"[._]", " ", release)))
+
+
 def pick_movie(files: list[File], release: str = "", year: str = "") -> File | None:
     """The film, or None when it is in pieces or cannot be told from the others with it."""
     videos = [f for f in files if f.is_video]
@@ -320,7 +325,7 @@ def pick_movie(files: list[File], release: str = "", year: str = "") -> File | N
         return None
     if sum(bool(_PIECE_RE.search(_clean(f.name))) for f in films) > 1 or len(films) > 4:
         return None
-    if _COLLECTION_RE.search(re.sub(r"[._]", " ", release)):
+    if is_collection(release):
         return None
     return max(films, key=lambda f: f.size)
 
