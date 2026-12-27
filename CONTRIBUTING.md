@@ -44,6 +44,7 @@ uv run scripts/check_live.py path/to/key-file
 | `redalia/formatter.py` | Template language and presets |
 | `redalia/metadata.py` | Titles, Kitsu ids and specials |
 | `redalia/config.py` | User choices and their encryption |
+| `redalia/updates.py` | Checks if a new release is out |
 | `redalia/settings.py` | Environment variables, documented in `.env.example` |
 | `redalia/static/` | Configuration page, logo and error videos |
 | `scripts/check_live.py` | Tries the addon against the real TorBox |

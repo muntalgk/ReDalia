@@ -113,7 +113,7 @@ docker compose up -d
 | `v0.1.0` | That release |
 | `edge` | Last change to `main` |
 
-Choose one with `REDALIA_VERSION` in `.env`. To update: `docker compose pull && docker compose up -d`.
+Choose one with `REDALIA_VERSION` in `.env`. To update, see [Updating](#updating).
 
 ### Windows
 
@@ -127,13 +127,6 @@ docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-da
 
 Open <http://localhost:7166>, create the link and install it in Stremio on the same PC: other devices
 need an HTTPS address. ReDalia starts again with Docker Desktop.
-
-To update, run these two and then the first command again. Links and data are kept.
-
-```powershell
-docker pull ghcr.io/muntalgk/redalia:edge
-docker rm -f redalia
-```
 
 ### Public instance
 
@@ -179,6 +172,21 @@ With [uv](https://docs.astral.sh/uv/):
 uv run --no-dev redalia
 ```
 
+### Updating
+
+When a new release is out, the configuration page says so. Links and data are kept.
+
+| Installed with | To update |
+|---|---|
+| `compose.yaml` | `docker compose pull && docker compose up -d` |
+| `compose.public.yaml` | `docker compose -f compose.public.yaml pull && docker compose -f compose.public.yaml up -d` |
+| Windows | `docker pull ghcr.io/muntalgk/redalia:edge`, `docker rm -f redalia`, then the [first command](#windows) again |
+| Source | `git pull`, then start ReDalia again |
+
+If `REDALIA_VERSION` in `.env` names a release, such as `v0.1.0`, change it first.
+
+Everyone who opens the page sees the notice. `UPDATE_CHECK=false` turns it off.
+
 ### Options
 
 For a private instance, `ACCESS_PASSWORD` asks for a password before creating a link.
@@ -200,6 +208,7 @@ All settings are optional environment variables, explained in [`.env.example`](.
 | `ZILEAN_API_ENABLED` | `true` | Lets [other addons](#use-from-other-addons) search Dalia as they do with Zilean |
 | `TORZNAB_API_ENABLED` | `false` | Adds the [Torznab feed](#use-from-other-addons), for AIOStreams, Prowlarr, Sonarr and Radarr |
 | `METRICS_ENABLED` | `false` | Anonymous usage totals for Prometheus at `/metrics` |
+| `UPDATE_CHECK` | `true` | Says on the configuration page when a [new release](#updating) is out |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identity of the addon |
 | `MAX_RESULTS` | `50` | Most results a user can ask for |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Listen address |
@@ -300,7 +309,8 @@ With P2P, the people who use the same torrent see your address: see
 The instance writes no key, link or viewer address to disk or logs. Whoever runs it could still read
 the keys that pass through: if you do not trust the operator, host your own. Your address is sent to
 the debrid service, which uses it to pick the nearest server. An instance may count requests and
-active accounts, only as totals. See [SECURITY.md](SECURITY.md).
+active accounts, only as totals. It asks GitHub once a day if a new release is out: `UPDATE_CHECK=false`
+turns that off. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

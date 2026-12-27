@@ -12,7 +12,8 @@ def streams(client, id_, type_="movie", **config):
     return client.get(f"/{made}/stream/{type_}/{id_}.json").json()["streams"]
 
 
-def test_no_key_and_no_debrid_service(client, network):
+def test_no_key_and_no_debrid_service(make_client, network):
+    client = make_client(update_check=False)
     found = streams(client, MOVIE)
     assert [s["infoHash"] for s in found] == [FILM_4K, FILM_HD]
     assert found[0]["name"] == "[P2P] ReDalia 2160p"

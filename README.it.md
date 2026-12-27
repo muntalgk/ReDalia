@@ -112,8 +112,7 @@ docker compose up -d
 | `v0.1.0` | Quella versione |
 | `edge` | Ultima modifica a `main` |
 
-La scegli con `REDALIA_VERSION` nel file `.env`. Per aggiornare:
-`docker compose pull && docker compose up -d`.
+La scegli con `REDALIA_VERSION` nel file `.env`. Per aggiornare, vedi [Aggiornare](#aggiornare).
 
 ### Windows
 
@@ -127,13 +126,6 @@ docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-da
 
 Apri <http://localhost:7166>, crea il link e installalo in Stremio sullo stesso PC: gli altri
 dispositivi richiedono un indirizzo HTTPS. ReDalia riparte insieme a Docker Desktop.
-
-Per aggiornare, esegui questi due comandi e poi di nuovo il primo. Link e dati restano.
-
-```powershell
-docker pull ghcr.io/muntalgk/redalia:edge
-docker rm -f redalia
-```
 
 ### Istanza pubblica
 
@@ -179,6 +171,21 @@ Con [uv](https://docs.astral.sh/uv/):
 uv run --no-dev redalia
 ```
 
+### Aggiornare
+
+Quando esce una nuova versione, la pagina di configurazione lo dice. Link e dati restano.
+
+| Installato con | Per aggiornare |
+|---|---|
+| `compose.yaml` | `docker compose pull && docker compose up -d` |
+| `compose.public.yaml` | `docker compose -f compose.public.yaml pull && docker compose -f compose.public.yaml up -d` |
+| Windows | `docker pull ghcr.io/muntalgk/redalia:edge`, `docker rm -f redalia`, poi di nuovo il [primo comando](#windows) |
+| Sorgente | `git pull`, poi riavvia ReDalia |
+
+Se `REDALIA_VERSION` nel file `.env` indica una versione precisa, come `v0.1.0`, prima cambiala.
+
+L'avviso lo vede chiunque apra la pagina. `UPDATE_CHECK=false` lo disattiva.
+
 ### Opzioni
 
 Per un'istanza privata, `ACCESS_PASSWORD` chiede una password prima di creare un link.
@@ -201,6 +208,7 @@ Tutte le impostazioni sono variabili d'ambiente facoltative, spiegate in
 | `ZILEAN_API_ENABLED` | `true` | Fa cercare in Dalia agli [altri addon](#usarlo-da-altri-addon), come fanno con Zilean |
 | `TORZNAB_API_ENABLED` | `false` | Aggiunge il [feed Torznab](#usarlo-da-altri-addon), per AIOStreams, Prowlarr, Sonarr e Radarr |
 | `METRICS_ENABLED` | `false` | Totali d'uso anonimi per Prometheus su `/metrics` |
+| `UPDATE_CHECK` | `true` | Dice nella pagina di configurazione quando esce una [nuova versione](#aggiornare) |
 | `ADDON_ID`, `ADDON_NAME` | `community.redalia`, `ReDalia` | Identità dell'addon |
 | `MAX_RESULTS` | `50` | Massimo di risultati che un utente può chiedere |
 | `HOST`, `PORT` | `0.0.0.0`, `7166` | Indirizzo di ascolto |
@@ -302,7 +310,8 @@ Con il P2P, chi usa lo stesso torrent vede il tuo indirizzo: vedi
 L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Chi la gestisce
 potrebbe comunque leggere le chiavi che ci passano: se non ti fidi, ospita la tua. Il tuo indirizzo
 viene inviato al servizio debrid, che lo usa per scegliere il server più vicino. Un'istanza può contare
-richieste e account attivi, ma solo come totali. Vedi [SECURITY.md](SECURITY.md).
+richieste e account attivi, ma solo come totali. Chiede a GitHub una volta al giorno se è
+uscita una nuova versione: `UPDATE_CHECK=false` lo disattiva. Vedi [SECURITY.md](SECURITY.md).
 
 ## Contribuire
 

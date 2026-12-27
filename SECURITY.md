@@ -14,4 +14,6 @@ Do not include API keys or addon links in a report or in a public issue.
   of it may log full addresses, links included: turn that off, as described in the README.
 - A P2P link contains no key. Whoever watches through it shows their address to the other people on
   the same torrent.
+- An instance asks GitHub once a day if a new release is out. The request carries nothing about
+  users, and `UPDATE_CHECK=false` turns it off.
 - To revoke a debrid link, reset the API key on the debrid service.

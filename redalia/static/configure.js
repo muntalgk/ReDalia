@@ -5,6 +5,9 @@ const TEXT = {
   en: {
     intro: "Italian movies and series on Stremio, through your TorBox or Real-Debrid account, or P2P without a subscription.",
     powered: "Releases come from",
+    update: "ReDalia {version} is out.",
+    update_news: "What's new",
+    update_help: "How to update the instance",
     account: "How to watch",
     p2p_note: "Stremio downloads the video straight from other people and shares it with them meanwhile: whoever uses the same torrent sees your IP address.",
     key: "API key",
@@ -47,6 +50,7 @@ const TEXT = {
   },
   it: {
     stats: ", un indice di {torrents} torrent per {titles} titoli",
+    update: "È uscita ReDalia {version}.",
     copied: "Link copiato",
     copy_failed: "Il browser non ha permesso la copia. Copia l'indirizzo del pulsante Installa.",
     no_limit: "Nessun limite",
@@ -63,6 +67,8 @@ const TEXT = {
     old_link: "Questo link è stato creato con un'altra chiave dell'istanza. Creane uno nuovo.",
   },
 };
+const REPOSITORY = "https://github.com/muntalgk/ReDalia";
+const UPDATE_GUIDES = { it: "README.it.md#aggiornare", en: "README.md#updating" };
 const KEY_PAGES = {
   torbox: "https://torbox.app/settings",
   realdebrid: "https://real-debrid.com/apitoken",
@@ -93,6 +99,10 @@ function translate() {
   $("stats").textContent = torrents
     ? t("stats").replace("{torrents}", number(torrents)).replace("{titles}", number(titles))
     : "";
+  $("update").hidden = !options.update;
+  $("update-text").textContent = t("update").replace("{version}", options.update);
+  $("update-news").href = `${REPOSITORY}/releases/tag/v${options.update}`;
+  $("update-help").href = `${REPOSITORY}/blob/main/${UPDATE_GUIDES[language]}`;
   showService();
 }
 

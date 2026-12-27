@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     zilean_api_enabled: bool = True
     torznab_api_enabled: bool = False
     metrics_enabled: bool = False
+    update_check: bool = True
 
     max_results: int = Field(default=50, ge=1, le=100)
     cache_ttl: int = Field(default=300, ge=0)

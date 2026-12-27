@@ -31,6 +31,7 @@ from redalia.metrics import CONTENT_TYPE, Metrics
 from redalia.releases import OTHER_RESOLUTION, RESOLUTIONS, guess_title, parse_tags
 from redalia.settings import Settings
 from redalia.streams import Streams, service_labels
+from redalia.updates import Updates
 
 log = logging.getLogger("redalia")
 
@@ -101,14 +102,17 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     requests_limit = RateLimiter(settings.rate_limit)
     saves_limit = RateLimiter(CONFIG_SAVES_PER_MINUTE)
     metrics = Metrics()
+    updates = Updates(__version__, http)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        updates = asyncio.create_task(catalogue.keep_updated(settings.dalia_refresh_interval))
+        tasks = [asyncio.create_task(catalogue.keep_updated(settings.dalia_refresh_interval))]
+        if settings.update_check:
+            tasks.append(asyncio.create_task(updates.keep_checking()))
         yield
-        updates.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await updates
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await http.aclose()
 
     app = FastAPI(
@@ -237,6 +241,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         return {
             "addon": settings.addon_name,
             "version": __version__,
+            "update": updates.available,
             "password_required": bool(settings.access_password),
             "presets": {name: list(templates) for name, templates in PRESETS.items()},
             "variables": VARIABLES,

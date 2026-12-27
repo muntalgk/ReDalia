@@ -18,3 +18,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - API compatible with Zilean, to use Dalia from other addons.
 - Optional Torznab feed, for AIOStreams, Prowlarr, Sonarr and Radarr (`TORZNAB_API_ENABLED`).
 - Optional anonymous usage totals for Prometheus (`METRICS_ENABLED`).
+- Notice on the configuration page when a new release is out (`UPDATE_CHECK`).
