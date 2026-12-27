@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import httpx
 
+from redalia import p2p
 from redalia.cache import TTLCache
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import UserConfig
@@ -28,6 +29,13 @@ log = logging.getLogger("redalia.streams")
 MAX_CANDIDATES = 100  # releases checked on the debrid service for each request
 LIBRARY_TTL = 60  # Real-Debrid libraries change as people click
 LINK_TTL = 3600
+
+
+def service_labels(service: str) -> tuple[str, str]:
+    """Short and full name, as shown in the results."""
+    if service == p2p.SERVICE:
+        return p2p.SHORT, p2p.NAME
+    return SERVICES[service].short, SERVICES[service].name
 
 
 @dataclass
@@ -80,9 +88,68 @@ class Streams:
         media = await self._metadata.resolve_id(type_, raw_id)
         if media is None:
             return []
-        candidates = self._rank(await self._candidates(media), config)[:MAX_CANDIDATES]
+        without_debrid = config.service == p2p.SERVICE
+        torrents = await self._candidates(media)
+        if without_debrid:
+            torrents = [t for t in torrents if p2p.is_playable(t, media.type == "series")]
+        candidates = self._rank(torrents, config)[:MAX_CANDIDATES]
         if not candidates:
             return []
+        if without_debrid:
+            results, title = candidates, await self._metadata.title(media)
+        else:
+            results, title = await self._available(candidates, config, media, ip)
+
+        limit_bytes = config.max_size_gb * 1024**3
+        if limit_bytes:
+            # the size of a whole pack says nothing about the episode inside it
+            results = [r for r in results if r.is_whole_pack(media) or r.size <= limit_bytes]
+        results = self._rank_results(results, config, media)
+        name, description = config.templates()
+        short, service = service_labels(config.service)
+
+        play_url = f"{base_url}/play/{type_}/{quote(raw_id, safe=':')}"
+        streams = []
+        for r in results[: min(config.max_results, self._settings.max_results)]:
+            card = Card(
+                addon=self._settings.addon_name,
+                service=short,
+                service_name=service,
+                cached=r.cached,
+                title=title.name if title else guess_title(r.torrent.name),
+                year=title.year if title and media.type == "movie" else "",
+                season=media.season,
+                episode=media.episode,
+                release=r.torrent.name,
+                tags=r.tags,
+                size=r.size,
+                is_whole_pack=r.is_whole_pack(media),
+                filename=r.file.name if r.file else "",
+            ).values()
+            hints = {"bingeGroup": f"redalia-{config.service}-{r.tags.resolution or 'other'}"}
+            if r.file:
+                hints["filename"] = card["filename"]
+                hints["videoSize"] = r.file.size
+            streams.append(
+                {
+                    # no "title": Stremio treats it as an alias of "description" and
+                    # rejects the whole answer when both are there
+                    "name": name.render(card),
+                    "description": description.render(card),
+                    **(
+                        p2p.source(r.torrent.infohash)
+                        if without_debrid
+                        else {"url": f"{play_url}/{r.torrent.infohash}"}
+                    ),
+                    "behaviorHints": hints,
+                }
+            )
+        return streams
+
+    async def _available(
+        self, candidates: list[_Result], config: UserConfig, media: Media, ip: str
+    ) -> tuple[list[_Result], Title | None]:
+        """What the debrid service can play, with the file inside when it tells."""
         hashes = [c.torrent.infohash for c in candidates]
         debrid = connect(config.service, config.api_key, self._http, ip)
         available, title = await asyncio.gather(
@@ -105,53 +172,14 @@ class Streams:
                     continue  # cached, but this episode is not in it
             tags = merge_tags(torrent.name, file.name if file else "")
             results.append(_Result(torrent, tags, state.cached, file))
-
-        limit_bytes = config.max_size_gb * 1024**3
-        if limit_bytes:
-            # the size of a whole pack says nothing about the episode inside it
-            results = [r for r in results if r.is_whole_pack(media) or r.size <= limit_bytes]
-        results = self._rank_results(results, config, media)
-        name, description = config.templates()
-        service = SERVICES[config.service]
-
-        play_url = f"{base_url}/play/{type_}/{quote(raw_id, safe=':')}"
-        streams = []
-        for r in results[: min(config.max_results, self._settings.max_results)]:
-            card = Card(
-                addon=self._settings.addon_name,
-                service=service.short,
-                service_name=service.name,
-                cached=r.cached,
-                title=title.name if title else guess_title(r.torrent.name),
-                year=title.year if title and media.type == "movie" else "",
-                season=media.season,
-                episode=media.episode,
-                release=r.torrent.name,
-                tags=r.tags,
-                size=r.size,
-                is_whole_pack=r.is_whole_pack(media),
-                filename=r.file.name if r.file else "",
-            ).values()
-            hints = {"bingeGroup": f"redalia-{config.service}-{r.tags.resolution or 'other'}"}
-            if r.file:
-                hints["filename"] = card["filename"]
-                hints["videoSize"] = r.file.size
-            streams.append(
-                {
-                    # no "title": Stremio treats it as an alias of "description" and
-                    # rejects the whole answer when both are there
-                    "name": name.render(card),
-                    "description": description.render(card),
-                    "url": f"{play_url}/{r.torrent.infohash}",
-                    "behaviorHints": hints,
-                }
-            )
-        return streams
+        return results, title
 
     async def play(
         self, config: UserConfig, type_: str, raw_id: str, infohash: str, ip: str = ""
     ) -> str | None:
         """A direct link, or None when the request makes no sense."""
+        if config.service == p2p.SERVICE:
+            return None  # Stremio plays those by itself
         media = await self._metadata.resolve_id(type_, raw_id)
         if media is None:
             return None

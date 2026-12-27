@@ -16,23 +16,25 @@
       <img src="/static/logo.svg" alt="" width="56" height="56">
       <button type="button" id="language" lang="en">English</button>
       <h1 id="addon">ReDalia</h1>
-      <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox o Real-Debrid.</p>
+      <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox o Real-Debrid, oppure in P2P senza abbonamento.</p>
       <p class="sponsor"><span data-t="powered">Le release arrivano da</span>
         <a href="https://github.com/muntalgk/Dalia" target="_blank" rel="noopener">Dalia</a><span id="stats"></span>.</p>
     </header>
 
     <fieldset>
-      <legend data-t="account">Il tuo account</legend>
+      <legend data-t="account">Come guardare</legend>
       <div class="choices">
         <label><input type="radio" name="service" value="torbox" checked><span>TorBox</span></label>
         <label><input type="radio" name="service" value="realdebrid"><span>Real-Debrid</span></label>
+        <label><input type="radio" name="service" value="p2p"><span data-t="p2p">P2P, senza debrid</span></label>
       </div>
-      <label class="field">
+      <label class="field" id="key-field">
         <span data-t="key">Chiave API</span>
         <input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="key-help">
       </label>
       <p class="help" id="key-help"><a id="key-link" target="_blank" rel="noopener" data-t="find_key">Dove trovo la chiave</a></p>
       <p class="help" id="rd-note" hidden data-t="rd_note">Real-Debrid non dice in anticipo cosa è in cache. I risultati con ⚡ sono già nel tuo account, gli altri si verificano quando li apri.</p>
+      <p class="help" id="p2p-note" hidden data-t="p2p_note">Stremio scarica il video direttamente da altre persone e intanto lo condivide con loro: chi usa lo stesso torrent vede il tuo indirizzo IP. La velocità dipende da quanti lo condividono, e molti risultati possono non partire: se succede, provane un altro. Serve un'app di Stremio che riproduca i torrent. Stagioni complete e raccolte di film non compaiono, perché non si può dire a Stremio quale file aprire.</p>
       <label class="field" id="password-field" hidden>
         <span data-t="password">Password di questa istanza</span>
         <input type="password" name="password" autocomplete="off" maxlength="200">
@@ -77,7 +79,7 @@
           <input type="number" name="max_size_gb" min="0" max="1000" step="any" placeholder="Nessun limite">
         </label>
       </div>
-      <label class="check">
+      <label class="check" id="uncached-field">
         <input type="checkbox" name="uncached">
         <span data-t="uncached">Se una release non è in cache, scaricala nel mio account</span>
       </label>
@@ -89,9 +91,9 @@
       <div id="done" tabindex="-1" hidden>
         <a id="install" class="button" data-t="install">Installa in Stremio</a>
         <button type="button" id="copy" data-t="copy">Copia il link</button>
-        <p class="help" data-t="link_help">Il link contiene la tua chiave in forma cifrata. Chi lo ha può usare il tuo account tramite questo addon: non condividerlo.</p>
+        <p class="help" id="link-help" data-t="link_help">Il link contiene la tua chiave in forma cifrata. Chi lo ha può usare il tuo account tramite questo addon: non condividerlo.</p>
       </div>
-      <p class="help" data-t="privacy">Questa istanza non salva la tua chiave: resta cifrata nel link del tuo addon.</p>
+      <p class="help" id="privacy" data-t="privacy">Questa istanza non salva la tua chiave: resta cifrata nel link del tuo addon.</p>
     </div>
   </form>
 

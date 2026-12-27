@@ -4,7 +4,7 @@
 
 # ReDalia
 
-**Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox o Real-Debrid.
+**Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox o Real-Debrid, oppure in P2P senza abbonamento.
 
 ### [▶ Provalo sull'istanza pubblica](https://redalia.stream/configure)
 
@@ -19,7 +19,7 @@
 
 ReDalia è un addon per [Stremio](https://www.stremio.com) basato su
 [Dalia](https://github.com/muntalgk/Dalia), un indice di release italiane. Inserisci la chiave API
-del tuo servizio debrid, scegli l'aspetto dei risultati e installa il link che ottieni.
+del tuo servizio debrid, o scegli il P2P, decidi l'aspetto dei risultati e installa il link che ottieni.
 
 Un'istanza serve quante persone vuoi, ognuna con la propria chiave. Puoi usare
 [quella pubblica](https://redalia.stream/configure) o ospitare la tua. ReDalia sta a Dalia come [Zilean](https://github.com/iPromKnight/zilean) sta alle
@@ -46,13 +46,14 @@ cd redalia
 docker compose up -d
 ```
 
-Apri <http://localhost:7166>, incolla la tua chiave API e installa il link in Stremio. Per farlo usare
+Apri <http://localhost:7166>, incolla la tua chiave API o scegli il P2P, e installa il link in Stremio. Per farlo usare
 ad altri, vedi [Istanza pubblica](#istanza-pubblica).
 
 ## Funzioni
 
 - **TorBox e Real-Debrid**, con il file giusto scelto dentro stagioni, serie complete e
   raccolte di film. Quando non è sicuro quale sia, la release non viene mostrata.
+- **P2P senza debrid**: nessun account e nessuna chiave, per film ed episodi singoli.
 - **Il tuo testo**: quattro stili pronti, o un modello tuo con anteprima dal vivo.
 - **I tuoi risultati**: risoluzioni, dimensione massima, ordine e numero.
 - **Nessuna chiave salvata**: la configurazione viaggia cifrata nel link dell'addon.
@@ -70,6 +71,21 @@ flowchart LR
 ```
 
 Il video non passa mai dal server di ReDalia.
+
+### Senza debrid (P2P)
+
+Scegli *P2P, senza debrid* nella pagina di configurazione: non serve nessuna chiave. ReDalia dà il
+torrent a Stremio, che lo scarica dalle persone che lo condividono.
+
+- **Il tuo indirizzo IP è visibile** a chi usa lo stesso torrent, e mentre guardi condividi anche tu.
+- **Molti risultati possono non partire.** In una prova su 420 release, a dicembre 2026, i tracker
+  conoscevano qualcuno che condivideva circa metà dei film e un terzo degli episodi. Dalia non ha
+  questo numero, quindi ReDalia non può avvisarti né mettere prima le migliori: se una non parte,
+  provane un'altra.
+- **Stagioni complete, gruppi di episodi e raccolte di film non compaiono.** I file al loro interno
+  non sono noti, e Stremio aprirebbe il più grande, qualunque sia. Molte serie hanno meno risultati
+  che con un servizio debrid, o nessuno.
+- Serve un'app di Stremio che riproduca i torrent.
 
 ### Le differenze tra TorBox e Real-Debrid
 
@@ -185,7 +201,7 @@ Tutte le impostazioni sono variabili d'ambiente facoltative, spiegate in
 | `BASE_URL` | dalla richiesta | Indirizzo pubblico dell'istanza |
 | `SECRET_KEY` | generata | Cifra i link degli addon |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Reverse proxy di cui fidarsi |
-| `RATE_LIMIT` | `120` | Richieste al minuto, per account o indirizzo |
+| `RATE_LIMIT` | `120` | Richieste al minuto, per account debrid o indirizzo |
 | `ACCESS_PASSWORD` | | Password per creare un link |
 | `DALIA_URL` | Dalia su GitHub | Indirizzo o percorso dell'indice |
 | `DALIA_REFRESH_INTERVAL` | `21600` | Secondi tra i controlli di un nuovo indice |
@@ -216,7 +232,7 @@ Scegli *Personalizzato* nella pagina di configurazione e scrivi nome e descrizio
 | Variabile | Esempio |
 |---|---|
 | `{addon}` | ReDalia |
-| `{service}`, `{service_name}` | TB, TorBox |
+| `{service}`, `{service_name}` | TB, TorBox (P2P per entrambe senza debrid) |
 | `{cached}` | ⚡ pronta, ⏳ da scaricare, vuota se non si sa |
 | `{title}`, `{year}`, `{episode}` | Fallout, 1995 (solo film), S01E03 |
 | `{resolution}`, `{source}`, `{hdr}`, `{codec}`, `{audio}` | 2160p, BluRay, HDR · DV, HEVC, Atmos · DD+ |
@@ -285,6 +301,9 @@ curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep
 </details>
 
 ## Privacy
+
+Con il P2P, chi usa lo stesso torrent vede il tuo indirizzo: vedi
+[Senza debrid](#senza-debrid-p2p).
 
 L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Chi la gestisce
 potrebbe comunque leggere le chiavi che ci passano: se non ti fidi, ospita la tua. Il tuo indirizzo

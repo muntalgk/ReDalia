@@ -20,17 +20,17 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from redalia import __version__, torznab
+from redalia import __version__, p2p, torznab
 from redalia.cache import RateLimiter
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import TEMPLATE_MAX, ConfigCodec, UserConfig
-from redalia.debrid import SERVICES, DebridError, Problem, connect
+from redalia.debrid import DebridError, Problem, connect
 from redalia.formatter import PRESETS, VARIABLES, Card, Template, TemplateError
 from redalia.metadata import Metadata
 from redalia.metrics import CONTENT_TYPE, Metrics
 from redalia.releases import OTHER_RESOLUTION, RESOLUTIONS, guess_title, parse_tags
 from redalia.settings import Settings
-from redalia.streams import Streams
+from redalia.streams import Streams, service_labels
 
 log = logging.getLogger("redalia")
 
@@ -68,7 +68,7 @@ class SaveRequest(BaseModel):
 
 
 class PreviewRequest(BaseModel):
-    service: str = Field(default="torbox", pattern="^(torbox|realdebrid)$")
+    service: str = Field(default="torbox", pattern="^(torbox|realdebrid|p2p)$")
     preset: str = Field(default="custom", max_length=20)
     name_template: str = Field(default="", max_length=TEMPLATE_MAX)
     description_template: str = Field(default="", max_length=TEMPLATE_MAX)
@@ -163,34 +163,42 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         if not requests_limit.allow(client_ip(request)):
             raise HTTPException(429, "too many requests")
 
-    def user_config(token: str) -> UserConfig:
+    def user_config(token: str, request: Request) -> UserConfig:
         config = codec.decode(token)
         if config is None:
             raise HTTPException(404, "unknown configuration")
-        metrics.account(config.account)
-        if not requests_limit.allow(config.account):
+        if config.service == p2p.SERVICE:
+            # Without a key all these users would look like the same account.
+            account, caller = hashlib.sha256(token.encode()).hexdigest(), client_ip(request)
+        else:
+            account = caller = config.account
+        metrics.account(account)
+        if not requests_limit.allow(caller):
             raise HTTPException(429, "too many requests")
         return config
 
     User = Annotated[UserConfig, Depends(user_config)]
 
-    def manifest(request: Request, configured: bool) -> dict:
+    def manifest(request: Request, config: UserConfig | None = None) -> dict:
+        hints = {"configurable": True, "configurationRequired": config is None}
+        if config and config.service == p2p.SERVICE:
+            hints["p2p"] = True  # Stremio warns that other people see the viewer's address
         return {
             "id": settings.addon_id,
             "version": __version__,
             "name": settings.addon_name,
             "description": (
                 "Film e serie in italiano dall'indice Dalia, "
-                "con il tuo account TorBox o Real-Debrid. / "
+                "con il tuo account TorBox o Real-Debrid, oppure in P2P. / "
                 "Italian movies and series from the Dalia index, "
-                "through your TorBox or Real-Debrid account."
+                "through your TorBox or Real-Debrid account, or P2P."
             ),
             "logo": f"{base_url(request)}/static/logo.png",
             "resources": ["stream"],
             "types": ["movie", "series"],
             "idPrefixes": ["tt", "kitsu:"],
             "catalogs": [],
-            "behaviorHints": {"configurable": True, "configurationRequired": not configured},
+            "behaviorHints": hints,
         }
 
     # --- pages -----------------------------------------------------------------------
@@ -267,12 +275,13 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             previous = codec.decode(body.previous)
             if previous and previous.service == config.service:
                 config.api_key = previous.api_key
-        if not config.api_key:
-            raise HTTPException(400, Problem.INVALID_KEY)
-        try:
-            await connect(config.service, config.api_key, http).check_account()
-        except DebridError as exc:
-            raise HTTPException(400, exc.problem) from None
+        if config.service != p2p.SERVICE:
+            if not config.api_key:
+                raise HTTPException(400, Problem.INVALID_KEY)
+            try:
+                await connect(config.service, config.api_key, http).check_account()
+            except DebridError as exc:
+                raise HTTPException(400, exc.problem) from None
         url = f"{base_url(request)}/{codec.encode(config)}"
         return {"manifest_url": f"{url}/manifest.json", "configure_url": f"{url}/configure"}
 
@@ -284,11 +293,11 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
 
     @app.get("/manifest.json")
     async def empty_manifest(request: Request) -> dict:
-        return manifest(request, configured=False)
+        return manifest(request)
 
     @app.get("/{token}/manifest.json")
     async def user_manifest(config: User, request: Request) -> dict:
-        return manifest(request, configured=True)
+        return manifest(request, config)
 
     @app.get("/{token}/stream/{type_}/{raw_id}.json")
     async def stream(
@@ -429,7 +438,7 @@ def _zilean_item(t: Torrent) -> dict:
 
 def _sample_cards(addon: str, service: str) -> list[Card]:
     """Invented releases that show what a template does with much or little information."""
-    debrid = SERVICES[service]
+    short, service_name = service_labels(service)
     samples = (
         ("Il.Dottor.Dalia.S01E03.2160p.WEB-DL.DV.HDR10.ITA.ENG.DDP5.1.H265-GRP", 9.4, "S"),
         ("Il Dottor Dalia S01e03 [XviD - Ita Mp3]", 0.4, "S"),
@@ -441,9 +450,9 @@ def _sample_cards(addon: str, service: str) -> list[Card]:
         cards.append(
             Card(
                 addon=addon,
-                service=debrid.short,
-                service_name=debrid.name,
-                cached=True,
+                service=short,
+                service_name=service_name,
+                cached=None if service == p2p.SERVICE else True,
                 title=guess_title(name),
                 year="" if series else "1998",
                 season=1 if series else None,

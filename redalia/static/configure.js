@@ -3,9 +3,11 @@
 // Italian lives in the page; everything else is here.
 const TEXT = {
   en: {
-    intro: "Italian movies and series on Stremio, through your TorBox or Real-Debrid account.",
+    intro: "Italian movies and series on Stremio, through your TorBox or Real-Debrid account, or P2P without a subscription.",
     powered: "Releases come from",
-    account: "Your account",
+    account: "How to watch",
+    p2p: "P2P, without debrid",
+    p2p_note: "Stremio downloads the video straight from other people and shares it with them meanwhile: whoever uses the same torrent sees your IP address. Speed depends on how many are sharing it, and many results may not start: if one does not, try another. You need a Stremio app that can play torrents. Full seasons and film collections are not listed, because Stremio cannot be told which file to open.",
     key: "API key",
     find_key: "Where to find the key",
     rd_note: "Real-Debrid does not say in advance what is cached. Results with ⚡ are already in your account, the others are checked when you open them.",
@@ -42,7 +44,7 @@ const TEXT = {
     "too many requests": "Too many attempts. Wait a minute and try again.",
     invalid: "Some values are not valid. Check numbers and variables in the text.",
     unavailable: "The service is not answering. Try again in a moment.",
-    old_link: "This link was made with a different instance key. Enter your API key to create a new one.",
+    old_link: "This link was made with a different instance key. Create a new one.",
   },
   it: {
     stats: ", un indice di {torrents} torrent per {titles} titoli",
@@ -59,7 +61,7 @@ const TEXT = {
     "too many requests": "Troppi tentativi. Aspetta un minuto e riprova.",
     invalid: "Alcuni valori non sono validi. Controlla i numeri e le variabili nel testo.",
     unavailable: "Il servizio non risponde. Riprova tra poco.",
-    old_link: "Questo link è stato creato con un'altra chiave dell'istanza. Inserisci la tua chiave API per crearne uno nuovo.",
+    old_link: "Questo link è stato creato con un'altra chiave dell'istanza. Creane uno nuovo.",
   },
 };
 const KEY_PAGES = {
@@ -97,7 +99,11 @@ function translate() {
 
 function showService() {
   const service = field.service.value;
-  $("key-link").href = KEY_PAGES[service];
+  const debrid = service !== "p2p";
+  for (const id of ["key-field", "key-help", "uncached-field", "link-help", "privacy"])
+    $(id).hidden = !debrid;
+  $("p2p-note").hidden = debrid;
+  if (debrid) $("key-link").href = KEY_PAGES[service];
   $("rd-note").hidden = service !== "realdebrid";
   field.api_key.placeholder = savedService === service ? t("keep_key") : "";
 }
@@ -235,7 +241,8 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   showError("");
   const service = field.service.value;
-  if (!field.api_key.value.trim() && savedService !== service) {
+  const debrid = service !== "p2p";
+  if (debrid && !field.api_key.value.trim() && savedService !== service) {
     showError("missing_key");
     field.api_key.focus();
     return;
@@ -249,14 +256,14 @@ form.addEventListener("submit", async (event) => {
       password: field.password.value,
       config: {
         service,
-        api_key: field.api_key.value.trim(),
+        api_key: debrid ? field.api_key.value.trim() : "",
         language,
         ...templates(),
         resolutions: chosen.length === field.resolutions.length ? [] : chosen,
         sort: field.sort.value,
         max_results: Number(field.max_results.value) || 10,
         max_size_gb: Number(field.max_size_gb.value) || 0,
-        uncached: field.uncached.checked,
+        uncached: debrid && field.uncached.checked,
       },
     });
     $("install").href = manifest_url.replace(/^https?:/, "stremio:");

@@ -9,6 +9,7 @@ from typing import Literal
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from redalia import p2p
 from redalia.formatter import PRESETS, Template, TemplateError
 from redalia.releases import OTHER_RESOLUTION, RESOLUTIONS
 
@@ -18,7 +19,7 @@ TEMPLATE_MAX = 1000
 class UserConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    service: Literal["torbox", "realdebrid"]
+    service: Literal["torbox", "realdebrid", "p2p"]
     api_key: str = Field(default="", max_length=200, pattern=r"^[A-Za-z0-9_.\-]*$", repr=False)
     language: Literal["it", "en"] = "it"
 
@@ -43,6 +44,12 @@ class UserConfig(BaseModel):
         if unknown := set(value) - {*RESOLUTIONS, OTHER_RESOLUTION}:
             raise ValueError(f"unknown resolution: {', '.join(sorted(unknown))}")
         return value
+
+    @model_validator(mode="after")
+    def _no_key_without_debrid(self) -> "UserConfig":
+        if self.service == p2p.SERVICE:
+            self.api_key = ""
+        return self
 
     @model_validator(mode="after")
     def _valid_templates(self) -> "UserConfig":
