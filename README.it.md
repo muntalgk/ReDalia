@@ -78,14 +78,6 @@ Scegli *P2P - No debrid* nella pagina di configurazione: non serve nessuna chiav
 torrent a Stremio, che lo scarica dalle persone che lo condividono.
 
 - **Il tuo indirizzo IP è visibile** a chi usa lo stesso torrent, e mentre guardi condividi anche tu.
-- **Molti risultati possono non partire.** In una prova su 420 release, a dicembre 2026, i tracker
-  conoscevano qualcuno che condivideva circa metà dei film e un terzo degli episodi. Ogni risultato
-  mostra quante persone conoscono (👤 12): preferisci i numeri più alti. Quelli con 👤 0 sono in
-  fondo, ma possono partire lo stesso, perché Stremio cerca persone anche senza i tracker. Se il numero manca, nessun tracker ha
-  risposto.
-- **Stagioni complete, gruppi di episodi e raccolte di film non compaiono.** I file al loro interno
-  non sono noti, e Stremio aprirebbe il più grande, qualunque sia. Molte serie hanno meno risultati
-  che con un servizio debrid, o nessuno.
 - Serve un'app di Stremio che riproduca i torrent.
 
 ### Le differenze tra TorBox e Real-Debrid
