@@ -74,7 +74,7 @@ The video never passes through the ReDalia server.
 
 ### Without debrid (P2P)
 
-Choose *P2P, without debrid* on the configuration page: no key is needed. ReDalia gives Stremio the
+Choose *P2P - No debrid* on the configuration page: no key is needed. ReDalia gives Stremio the
 torrent, and Stremio downloads it from the people who are sharing it.
 
 - **Your IP address is visible** to whoever uses the same torrent, and while you watch you share too.

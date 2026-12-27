@@ -74,7 +74,7 @@ Il video non passa mai dal server di ReDalia.
 
 ### Senza debrid (P2P)
 
-Scegli *P2P, senza debrid* nella pagina di configurazione: non serve nessuna chiave. ReDalia dà il
+Scegli *P2P - No debrid* nella pagina di configurazione: non serve nessuna chiave. ReDalia dà il
 torrent a Stremio, che lo scarica dalle persone che lo condividono.
 
 - **Il tuo indirizzo IP è visibile** a chi usa lo stesso torrent, e mentre guardi condividi anche tu.
