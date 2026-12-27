@@ -79,9 +79,10 @@ torrent a Stremio, che lo scarica dalle persone che lo condividono.
 
 - **Il tuo indirizzo IP è visibile** a chi usa lo stesso torrent, e mentre guardi condividi anche tu.
 - **Molti risultati possono non partire.** In una prova su 420 release, a dicembre 2026, i tracker
-  conoscevano qualcuno che condivideva circa metà dei film e un terzo degli episodi. Dalia non ha
-  questo numero, quindi ReDalia non può avvisarti né mettere prima le migliori: se una non parte,
-  provane un'altra.
+  conoscevano qualcuno che condivideva circa metà dei film e un terzo degli episodi. Ogni risultato
+  mostra quante persone conoscono (👤 12): preferisci i numeri più alti. Quelli con 👤 0 sono in
+  fondo, ma possono partire lo stesso, perché Stremio cerca persone anche senza i tracker. Se il numero manca, nessun tracker ha
+  risposto.
 - **Stagioni complete, gruppi di episodi e raccolte di film non compaiono.** I file al loro interno
   non sono noti, e Stremio aprirebbe il più grande, qualunque sia. Molte serie hanno meno risultati
   che con un servizio debrid, o nessuno.
@@ -240,6 +241,7 @@ Scegli *Personalizzato* nella pagina di configurazione e scrivi nome e descrizio
 | `{size}` | 13.2 GB, o 45.0 GB (pack) quando il file all'interno non è ancora noto |
 | `{group}` | MeM.GP |
 | `{release}`, `{filename}` | Nome completo del torrent, e del file |
+| `{seeders}` | 12, solo in P2P: quante persone la condividono, secondo i tracker |
 | `{index}` | Dalia |
 
 ## Usarlo da altri addon

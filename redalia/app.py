@@ -440,12 +440,12 @@ def _sample_cards(addon: str, service: str) -> list[Card]:
     """Invented releases that show what a template does with much or little information."""
     short, service_name = service_labels(service)
     samples = (
-        ("Il.Dottor.Dalia.S01E03.2160p.WEB-DL.DV.HDR10.ITA.ENG.DDP5.1.H265-GRP", 9.4, "S"),
-        ("Il Dottor Dalia S01e03 [XviD - Ita Mp3]", 0.4, "S"),
-        ("Fiori.di.Campo.1998.1080p.BluRay.ITA.x264.AC3-GRP", 7.8, "M"),
+        ("Il.Dottor.Dalia.S01E03.2160p.WEB-DL.DV.HDR10.ITA.ENG.DDP5.1.H265-GRP", 9.4, "S", 128),
+        ("Il Dottor Dalia S01e03 [XviD - Ita Mp3]", 0.4, "S", 3),
+        ("Fiori.di.Campo.1998.1080p.BluRay.ITA.x264.AC3-GRP", 7.8, "M", 41),
     )
     cards = []
-    for name, size, kind in samples:
+    for name, size, kind, seeders in samples:
         series = kind == "S"
         cards.append(
             Card(
@@ -461,6 +461,7 @@ def _sample_cards(addon: str, service: str) -> list[Card]:
                 tags=parse_tags(name),
                 size=int(size * 1024**3),
                 filename=f"{name}.mkv",
+                seeders=seeders if service == p2p.SERVICE else None,
             )
         )
     return cards

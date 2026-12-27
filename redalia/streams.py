@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import httpx
 
-from redalia import p2p
+from redalia import p2p, seeders
 from redalia.cache import TTLCache
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import UserConfig
@@ -29,6 +29,7 @@ log = logging.getLogger("redalia.streams")
 MAX_CANDIDATES = 100  # releases checked on the debrid service for each request
 LIBRARY_TTL = 60  # Real-Debrid libraries change as people click
 LINK_TTL = 3600
+SEEDERS_TTL = 300
 
 
 def service_labels(service: str) -> tuple[str, str]:
@@ -80,6 +81,7 @@ class Streams:
             "realdebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
         }
         self._links = TTLCache(LINK_TTL)
+        self._seeders = TTLCache(SEEDERS_TTL)
 
     async def find(
         self, config: UserConfig, type_: str, raw_id: str, base_url: str, ip: str = ""
@@ -105,12 +107,16 @@ class Streams:
             # the size of a whole pack says nothing about the episode inside it
             results = [r for r in results if r.is_whole_pack(media) or r.size <= limit_bytes]
         results = self._rank_results(results, config, media)
+        sharing = await self._sharing(results) if without_debrid else {}
+        # Nobody seems to share these: they go last. No answer is not a zero.
+        results.sort(key=lambda r: sharing.get(r.torrent.infohash) == 0)
+        results = results[: min(config.max_results, self._settings.max_results)]
         name, description = config.templates()
         short, service = service_labels(config.service)
 
         play_url = f"{base_url}/play/{type_}/{quote(raw_id, safe=':')}"
         streams = []
-        for r in results[: min(config.max_results, self._settings.max_results)]:
+        for r in results:
             card = Card(
                 addon=self._settings.addon_name,
                 service=short,
@@ -125,6 +131,7 @@ class Streams:
                 size=r.size,
                 is_whole_pack=r.is_whole_pack(media),
                 filename=r.file.name if r.file else "",
+                seeders=sharing.get(r.torrent.infohash),
             ).values()
             hints = {"bingeGroup": f"redalia-{config.service}-{r.tags.resolution or 'other'}"}
             if r.file:
@@ -145,6 +152,14 @@ class Streams:
                 }
             )
         return streams
+
+    async def _sharing(self, results: list[_Result]) -> dict[str, int]:
+        """How many people share each release, for those that a tracker answers about."""
+        hashes = tuple(r.torrent.infohash for r in results)
+        found = await self._seeders.get(hashes, lambda: seeders.count(p2p.TRACKERS, hashes))
+        if not found:
+            self._seeders.forget(hashes)  # ask again next time
+        return found
 
     async def _available(
         self, candidates: list[_Result], config: UserConfig, media: Media, ip: str

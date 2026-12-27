@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Stremio addon for the Italian releases indexed by Dalia, with TorBox or Real-Debrid.
-- P2P without a debrid service, for films and single episodes.
+- P2P without a debrid service, for films and single episodes, with the seeders of each release.
 - Configuration page in Italian and English, with presets, custom text and a live preview.
 - Configuration encrypted inside the addon link: the instance stores no API key.
 - Automatic refresh of the local copy of Dalia.

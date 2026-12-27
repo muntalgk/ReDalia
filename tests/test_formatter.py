@@ -50,8 +50,16 @@ def test_values_are_not_templates():
 
 
 def test_unknown_variable():
-    with pytest.raises(TemplateError, match="seeders"):
-        Template("{seeders}")
+    with pytest.raises(TemplateError, match="peers"):
+        Template("{peers}")
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+def test_seeders_are_shown_only_when_known(preset):
+    description = Template(PRESETS[preset][1])
+    assert "👤 12" in description.render(card(seeders=12).values())
+    assert "👤 0" in description.render(card(seeders=0).values())
+    assert "👤" not in description.render(card().values())
 
 
 def test_pack_size_is_marked():

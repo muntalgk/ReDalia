@@ -22,6 +22,38 @@ def test_no_key_and_no_debrid_service(client, network):
     assert {r.url.host for r in network.requests} == {"v3-cinemeta.strem.io"}
 
 
+def test_seeders_are_shown(client, sharing):
+    sharing.update({FILM_4K: 12, FILM_HD: 0})
+    found = streams(client, MOVIE)
+    assert "👤 12" in found[0]["description"]
+    assert "👤 0" in found[1]["description"]
+    streams(client, MOVIE)
+    assert sharing.asked == [(FILM_4K, FILM_HD)]  # remembered for a while
+
+
+def test_releases_nobody_shares_go_last(client, sharing):
+    sharing.update({FILM_4K: 0, FILM_HD: 1})
+    assert [s["infoHash"] for s in streams(client, MOVIE)] == [FILM_HD, FILM_4K]
+    # also when there is no room for all of them
+    assert [s["infoHash"] for s in streams(client, MOVIE, max_results=1)] == [FILM_HD]
+
+
+def test_more_seeders_do_not_beat_quality(client, sharing):
+    sharing.update({FILM_4K: 1, FILM_HD: 500})
+    assert [s["infoHash"] for s in streams(client, MOVIE)] == [FILM_4K, FILM_HD]
+
+
+def test_an_unknown_count_is_not_a_zero(client, sharing):
+    sharing[FILM_HD] = 3
+    assert [s["infoHash"] for s in streams(client, MOVIE)] == [FILM_4K, FILM_HD]
+
+
+def test_the_list_does_not_need_the_trackers(client, sharing):
+    for _ in range(2):
+        assert "👤" not in streams(client, MOVIE)[0]["description"]
+    assert len(sharing.asked) == 2  # no answer is not remembered
+
+
 def test_packs_are_left_out(client):
     # Stremio would open their largest file, whatever episode it is
     assert [s["infoHash"] for s in streams(client, f"{SERIES}:1:3", "series")] == [EPISODE]

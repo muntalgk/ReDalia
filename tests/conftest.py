@@ -8,6 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from redalia import seeders
 from redalia.app import create_app
 from redalia.debrid.realdebrid import RealDebrid
 from redalia.settings import Settings
@@ -78,7 +79,25 @@ def network():
 
 
 @pytest.fixture
-def make_client(tmp_path, network, monkeypatch):
+def sharing(monkeypatch):
+    """What the trackers answer; ``asked`` has the releases of each question."""
+
+    class Sharing(dict):
+        pass
+
+    counts = Sharing()
+    counts.asked = []
+
+    async def count(_trackers, infohashes):
+        counts.asked.append(tuple(infohashes))
+        return dict(counts)
+
+    monkeypatch.setattr(seeders, "count", count)
+    return counts
+
+
+@pytest.fixture
+def make_client(tmp_path, network, sharing, monkeypatch):
     monkeypatch.setattr(RealDebrid, "poll_seconds", 0)
     clients = []
 

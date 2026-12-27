@@ -12,7 +12,7 @@ from redalia.releases import FLAGS, Tags
 VARIABLES = (
     "addon", "service", "service_name", "cached", "title", "year", "episode", "resolution",
     "source", "hdr", "codec", "audio", "languages", "flags", "size", "group", "release",
-    "filename", "index",
+    "filename", "seeders", "index",
 )  # fmt: skip
 
 PRESETS = {  # name -> (name template, description template)
@@ -21,23 +21,24 @@ PRESETS = {  # name -> (name template, description template)
         "📁 {title}[[ ({year})]][[ · {episode}]]\n"
         "[[🎞️ {source}  ]][[🎨 {hdr}  ]][[🧬 {codec}]]\n"
         "🎧 {languages}\n"
-        "[[📦 {size}  ]][[🏷️ {group}  ]]🔍 {index}",
+        "[[📦 {size}  ]][[👤 {seeders}  ]][[🏷️ {group}  ]]🔍 {index}",
     ),
     "compact": (
         "{addon}[[ {resolution}]] {cached}",
-        "{title}[[ {episode}]]\n[[{size}  ]][[{source}  ]][[{hdr}  ]][[{codec}  ]]{flags}",
+        "{title}[[ {episode}]]\n"
+        "[[{size}  ]][[👤 {seeders}  ]][[{source}  ]][[{hdr}  ]][[{codec}  ]]{flags}",
     ),
     "full": (
         "[{service}{cached}] {addon}\n[[{resolution}]][[ {hdr}]]",
         "🎬 {title}[[ ({year})]][[ · {episode}]]\n"
         "[[🎞️ {source}  ]][[🧬 {codec}  ]][[🔊 {audio}]]\n"
         "🗣️ {languages}\n"
-        "[[💾 {size}  ]][[🏷️ {group}  ]]🔍 {index}\n"
+        "[[💾 {size}  ]][[👤 {seeders}  ]][[🏷️ {group}  ]]🔍 {index}\n"
         "📄 {release}",
     ),
     "plain": (
         "{addon} {service}[[ {resolution}]]",
-        "{release}\n[[{size}]]",
+        "{release}\n[[{size}  ]][[👤 {seeders}]]",
     ),
 }
 
@@ -84,6 +85,7 @@ class Card:
     size: int = 0
     is_whole_pack: bool = False  # the size is the pack's, the file is not known yet
     filename: str = ""
+    seeders: int | None = None  # None: not asked, or no tracker answered
 
     def values(self) -> dict[str, str]:
         size = format_size(self.size)
@@ -110,6 +112,7 @@ class Card:
             "group": self.tags.group,
             "release": self.release,
             "filename": self.filename.rsplit("/", 1)[-1],
+            "seeders": "" if self.seeders is None else str(self.seeders),
             "index": "Dalia",
         }
 
