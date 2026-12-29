@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass, field
 
+CAM = "CAM"
 RESOLUTIONS = ("2160p", "1440p", "1080p", "720p", "576p", "480p")
 OTHER_RESOLUTION = "other"
 
@@ -59,6 +60,46 @@ _EXTENSION_RE = re.compile(r"\.(mkv|mp4|avi|ts|m2ts)$", re.I)
 _RESOLUTION_RE = re.compile(r"(2160|1440|1080|720|576|480)[pi]|\b(4k|uhd)\b", re.I)
 
 
+# Filmed in a cinema or copied from its reel, said by the name. Not "Zodiac.TC" (Theatrical Cut),
+# nor "Smog 1962 Telecine" (an old film, from its reel), nor the films called "Cam" and "Body Cam"
+_CAM_RE = re.compile(
+    r"(?<![a-z0-9])(?:h[dq][ .-]?cam(?:[ .-]?rip)?|cam[ .-]?rip|(?:h[dq])?[ .-]?tele[ .-]?sync"
+    r"|h[dq][ .-]?t[sc](?:[ .-]?rip)?|ts[ .-]?rip|(?:md|ld|italian)[ .]t[sc]|ts-bg"
+    r"|(?:md|ld)[ .]?cam|cpgcam|(?<=\])cam)(?![a-z0-9])",
+    re.I,
+)
+_MAYBE_CAM_RE = re.compile(r"(?<![A-Za-z0-9])(?:T[SC]|(?i:tc[ .-]?rip|telecine))(?![A-Za-z0-9])")
+# "2013.ITA.ENG.TC.1080p", 9.5 GB: a Theatrical Cut; a reel would come with cinema sound
+_CUT_RE = re.compile(
+    r"(?<![A-Za-z0-9])TC(?![A-Za-z0-9])(?=.*(?:1080|2160)p)"
+    r"|(?:1080|2160)p.*(?<![A-Za-z0-9])TC(?![A-Za-z0-9])"
+)
+_DUBBED_RE = re.compile(r"(?<![a-z0-9])[ml]d(?![a-z0-9])", re.I)
+_CAM_WORD_RE = re.compile(r"(?<![a-z0-9])cam(?![a-z0-9])", re.I)
+_NOT_CAM_RE = re.compile(
+    r"blu-?ray|(?:b[dr]|dvd|web)[ .-]?(?:rip|mux|dl)|remux|dvd[59]|dl-?mux|hdtv"
+    r"|(?<![a-z])mux",
+    re.I,
+)
+_CAM_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+
+
+def is_cam(name: str) -> bool:
+    base = re.sub(r"\.(?:mkv|mp4|avi|m2?ts)$", "", name or "", flags=re.I)
+    if _CAM_RE.search(base):
+        return True
+    years = list(_CAM_YEAR_RE.finditer(base))
+    good = _NOT_CAM_RE.search(base) or (_CUT_RE.search(base) and not _DUBBED_RE.search(base))
+    if (
+        _MAYBE_CAM_RE.search(base)
+        and not good
+        and (not years or max(y.group() for y in years) >= "1990")
+    ):
+        return True
+    word = list(_CAM_WORD_RE.finditer(base))  # after the year it is no title
+    return bool(word) and (word[-1].start() > years[-1].start() if years else not good)
+
+
 @dataclass
 class Tags:
     resolution: str = ""
@@ -75,7 +116,9 @@ def parse_tags(name: str) -> Tags:
     low = base.lower()
     tokens = set(re.split(r"[^a-z0-9+]+", low))
     tags = Tags(
-        source=next((label for rx, label in _SOURCES if re.search(rx, low)), ""),
+        source=CAM
+        if is_cam(name)
+        else next((label for rx, label in _SOURCES if re.search(rx, low)), ""),
         codec=next((label for rx, label in _CODECS if re.search(rx, low)), ""),
         audio=[label for rx, label in _AUDIO if re.search(rx, low)],
         # Everything in Dalia is Italian, even when the name does not say it.
@@ -107,7 +150,7 @@ def merge_tags(torrent_name: str, file_name: str = "") -> Tags:
     torrent, file = parse_tags(torrent_name), parse_tags(file_name.rsplit("/", 1)[-1])
     return Tags(
         resolution=file.resolution or torrent.resolution,
-        source=file.source or torrent.source,
+        source=CAM if CAM in (file.source, torrent.source) else file.source or torrent.source,
         codec=file.codec or torrent.codec,
         group=file.group or torrent.group,
         hdr=[h for h in _HDR if h in torrent.hdr or h in file.hdr],

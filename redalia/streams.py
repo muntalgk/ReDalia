@@ -16,6 +16,7 @@ from redalia.episodes import File, pack_of
 from redalia.formatter import Card
 from redalia.metadata import Media, Metadata, Title
 from redalia.releases import (
+    CAM,
     OTHER_RESOLUTION,
     Tags,
     guess_title,
@@ -217,18 +218,21 @@ class Streams:
         if config.resolutions:
             allowed = set(config.resolutions)
             results = [r for r in results if (r.tags.resolution or OTHER_RESOLUTION) in allowed]
-        results.sort(key=lambda r: (resolution_rank(r.tags.resolution), r.size), reverse=True)
+        results.sort(
+            key=lambda r: (r.tags.source != CAM, resolution_rank(r.tags.resolution), r.size),
+            reverse=True,
+        )
         return results
 
     @staticmethod
     def _rank_results(results: list[_Result], config: UserConfig, media: Media) -> list[_Result]:
-        """Ready to play first, then as the user likes, with unopened packs after single files."""
+        """Ready to play first, then as the user likes, with cinema recordings last."""
         readiness = {True: 2, None: 1, False: 0}
 
         def key(r: _Result) -> tuple:
             size = 0 if r.is_whole_pack(media) else r.size
             quality = resolution_rank(r.tags.resolution)
             order = (size, quality) if config.sort == "size" else (quality, size)
-            return (readiness[r.cached], *order)
+            return (readiness[r.cached], r.tags.source != CAM, *order)
 
         return sorted(results, key=key, reverse=True)
