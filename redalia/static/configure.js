@@ -5,6 +5,8 @@ const TEXT = {
   en: {
     intro: "Italian movies and series on Stremio, through your TorBox, Real-Debrid or AllDebrid account, or P2P without a subscription.",
     powered: "Releases come from",
+    to_dark: "Switch to dark colours",
+    to_light: "Switch to light colours",
     update: "ReDalia {version} is out.",
     update_news: "What's new",
     update_help: "How to update the instance",
@@ -52,6 +54,8 @@ const TEXT = {
   },
   it: {
     stats: ", un indice di {torrents} torrent per {titles} titoli",
+    to_dark: "Passa ai colori scuri",
+    to_light: "Passa ai colori chiari",
     update: "È uscita ReDalia {version}.",
     copied: "Link copiato",
     copy_failed: "Il browser non ha permesso la copia. Copia l'indirizzo del pulsante Installa.",
@@ -98,6 +102,7 @@ function translate() {
   $("language").lang = language === "it" ? "en" : "it";
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   field.max_size_gb.placeholder = t("no_limit");
+  labelTheme();
   const { torrents, titles } = options.dalia;
   const number = (n) => n.toLocaleString(language, { useGrouping: "always" });
   $("stats").textContent = torrents
@@ -108,6 +113,12 @@ function translate() {
   $("update-news").href = `${REPOSITORY}/releases/tag/v${options.update}`;
   $("update-help").href = `${REPOSITORY}/blob/main/${UPDATE_GUIDES[language]}`;
   showService();
+}
+
+function labelTheme() {
+  const label = t(document.documentElement.dataset.theme === "dark" ? "to_light" : "to_dark");
+  $("theme").title = label;
+  $("theme").setAttribute("aria-label", label);
 }
 
 function showService() {
@@ -251,6 +262,11 @@ $("variables").addEventListener("click", (event) => {
   lastTemplate.setRangeText(event.target.textContent, selectionStart, selectionEnd, "end");
   lastTemplate.focus();
   lastTemplate.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+$("theme").addEventListener("click", () => {
+  toggleTheme();
+  labelTheme();
 });
 
 $("language").addEventListener("click", () => {

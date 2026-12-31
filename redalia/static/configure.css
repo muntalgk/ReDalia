@@ -15,6 +15,25 @@
   --soft: #7b5262;
   --line: #c79aa9;
   --pollen: #f2c14e;
+  --accent: var(--wine); /* titles and links */
+  --chosen: var(--wine);
+  --tint: var(--petal);
+  --field: #fff;
+  --error: #a30f2d;
+  color-scheme: light;
+}
+/* The television on the right is dark in both themes. */
+:root[data-theme="dark"] {
+  --paper: #17070d;
+  --ink: #fbe4ea;
+  --soft: #c39dab;
+  --line: #744457;
+  --accent: #f191af;
+  --chosen: #a32a4e;
+  --tint: #3a1523;
+  --field: #240d16;
+  --error: #ff93a6;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -41,10 +60,12 @@ form {
 }
 
 header { position: relative; margin-bottom: 3rem; }
-#language { position: absolute; top: 0.5rem; right: 0; }
+#tools { position: absolute; top: 0; right: 0; display: flex; gap: 0.4rem; }
+#theme { display: grid; place-items: center; }
+:root[data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
 h1 {
   margin: 0.75rem 0 0.5rem;
-  color: var(--wine);
+  color: var(--accent);
   font-size: clamp(3rem, 7vw, 4.75rem);
   font-weight: 750;
   line-height: 0.95;
@@ -57,13 +78,13 @@ header #update {
   margin-top: 1.25rem;
   padding: 0.6rem 0.9rem;
   border-radius: 0.6rem;
-  background: var(--petal);
+  background: var(--tint);
   font-size: 1rem;
 }
 
 fieldset { min-width: 0; margin: 0 0 3rem; padding: 0; border: 0; }
 legend { margin-bottom: 0.9rem; padding: 0; font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; }
-a { color: var(--wine); text-underline-offset: 0.18em; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
 
 .field, .label { display: block; margin-top: 1rem; }
 .field > span, .label { display: block; margin-bottom: 0.35rem; font-weight: 550; }
@@ -76,7 +97,7 @@ input:not([type="radio"], [type="checkbox"]), select, textarea {
   padding: 0.6rem 0.75rem;
   border: 1.5px solid var(--line);
   border-radius: 0.5rem;
-  background: #fff;
+  background: var(--field);
   color: inherit;
   font: inherit;
 }
@@ -93,18 +114,18 @@ input::placeholder { color: var(--soft); opacity: 1; }
   border-radius: 99rem;
   font-weight: 550;
 }
-.choices input:checked + span { border-color: var(--wine); background: var(--wine); color: #fff; }
+.choices input:checked + span { border-color: var(--chosen); background: var(--chosen); color: #fff; }
 
 .check { display: flex; gap: 0.7rem; align-items: baseline; margin-top: 1.25rem; cursor: pointer; }
 .check input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--wine); transform: translateY(0.15rem); }
 
 #variables { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.75rem; }
-#variables button, #language {
+#variables button, #tools button {
   padding: 0.3rem 0.65rem;
   border: 0;
   border-radius: 0.4rem;
-  background: var(--petal);
-  color: var(--wine);
+  background: var(--tint);
+  color: var(--accent);
   font: inherit;
   font-size: 0.95rem;
   cursor: pointer;
@@ -123,11 +144,11 @@ input::placeholder { color: var(--soft); opacity: 1; }
   cursor: pointer;
 }
 #actions button:disabled { opacity: 0.6; cursor: progress; }
-#actions #copy { background: var(--petal); color: var(--wine); }
-#done { margin-top: 1.25rem; padding: 1.25rem; border-radius: 0.8rem; outline: 0; background: var(--petal); }
-#done #copy { background: #fff; }
+#actions #copy { background: var(--tint); color: var(--accent); }
+#done { margin-top: 1.25rem; padding: 1.25rem; border-radius: 0.8rem; outline: 0; background: var(--tint); }
+#done #copy { background: var(--field); }
 #done .help { color: var(--ink); }
-#error { margin: 0.75rem 0 0; color: #a30f2d; font-weight: 600; }
+#error { margin: 0.75rem 0 0; color: var(--error); font-weight: 600; }
 #error:empty { display: none; }
 
 /* The right half is the television: the flower opens behind the results. */
@@ -164,33 +185,44 @@ aside h2 { margin: 0 0 1.25rem; font-size: 1.6rem; font-weight: 650; letter-spac
   .result { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 }
 
-/* Desktop monitors: everything in one screen. Sizes follow the window, so that Full HD and 2K
-   show the same page; a very low window scrolls as usual. */
+/* Desktop monitors: everything in one screen, without scrolling. Sizes follow the height of the
+   window; a very low one scrolls as usual. */
 @media (min-width: 75rem) {
-  html { font-size: clamp(0.8125rem, min(0.83vw, 1.65vh), 1.75rem); }
+  html { font-size: clamp(0.75rem, 1.5vh, 1.125rem); }
   main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 0 4rem;
-    align-items: start;
-    max-width: none;
-    padding: 3rem 4rem 1rem;
-  }
-  .screen { padding: 3rem 3rem 1rem; }
-  header { margin-bottom: 2.25rem; }
+  form { max-width: none; padding: 2.5rem 4rem 1rem; }
+  .screen { max-width: none; padding: 2.5rem 3rem 1rem; }
+  header { margin-bottom: 1.75rem; }
+  h1 { margin: 0.4rem 0; font-size: 4rem; }
+  header p { max-width: 40rem; font-size: 1.15rem; }
+  header .sponsor { margin-top: 0.4rem; font-size: 1rem; }
+  header #update { margin-top: 0.75rem; }
   fieldset { margin-bottom: 1.6rem; }
-  legend { margin-bottom: 0.6rem; }
+  legend { margin-bottom: 0.6rem; font-size: 1.4rem; }
   legend + .label { margin-top: 0; }
-  .field { margin-top: 0.8rem; }
-  .choices { gap: 0.35rem; }
-  .choices span { padding: 0.45rem 0.8rem; font-size: 1rem; }
-  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.25fr); }
-  .check { margin-top: 1rem; }
-  .templates { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3.2fr); gap: 0 1rem; }
+  .field { margin-top: 0.7rem; }
+  .field > span, .label { margin-bottom: 0.25rem; }
+  .help { max-width: none; margin-top: 0.35rem; }
+  .choices { gap: 0.4rem; }
+  .choices span { padding: 0.35rem 0.85rem; font-size: 1rem; }
+  input:not([type="radio"], [type="checkbox"]), select { min-height: 2.5rem; padding-block: 0.4rem; }
+  .row { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 48rem; }
+  #key-field, #password-field { max-width: 48rem; }
+  .check { margin-top: 0.9rem; }
+  #actions button, .button { padding: 0.65rem 1.4rem; }
+  #done { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; max-width: 60rem; margin-top: 0; padding: 0.9rem 1rem; }
+  #done .help { flex: 1 1 20rem; margin: 0 0 0 0.5rem; }
+
+  /* Writing one's own text needs room: the other options move next to it. */
+  #options:has(#editor:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 0 2.5rem;
+  }
+  #options:has(#editor:not([hidden])) #done .help { margin: 0; }
+  .templates { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 0.75rem; }
   .templates .field { display: flex; flex-direction: column; }
-  .templates textarea { flex: 1; resize: none; font-size: 0.95rem; line-height: 1.5; }
-  #variables { gap: 0.3rem; margin-top: 0.5rem; }
-  #variables button { padding: 0.15rem 0.45rem; font-size: 0.9rem; }
-  #done { margin-top: 0; padding: 1rem; }
+  .templates textarea { flex: 1; resize: none; padding: 0.5rem; font-size: 0.9rem; line-height: 1.45; }
+  #variables { gap: 0.25rem; margin-top: 0.5rem; }
+  #variables button { padding: 0.1rem 0.4rem; font-size: 0.85rem; }
 }

@@ -76,6 +76,7 @@ pulsante *Configura* dell'addon in Stremio.
 | Dimensione massima | In GB. Le stagioni di cui non si conoscono ancora i file compaiono sempre | Nessun limite |
 | Release non in cache | Scaricarle nel tuo account quando le apri. Non con il P2P | No |
 | Lingua | Italiano o inglese, per la pagina e i messaggi | Quella del browser |
+| Chiaro o scuro | I colori della pagina, ricordati su ogni dispositivo | Quelli del sistema |
 
 Dopo una modifica installa il nuovo link: quello vecchio tiene le scelte di prima.
 

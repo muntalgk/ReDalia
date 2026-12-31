@@ -76,6 +76,7 @@ from the addon's *Configure* button in Stremio.
 | Maximum size | In GB. Season packs whose files are not known yet are always listed | No limit |
 | Releases not cached | Download them to your account when you open them. Not with P2P | Off |
 | Language | Italian or English, for the page and the messages | The browser's |
+| Light or dark | The colours of the page, remembered on each device | The system's |
 
 After a change, install the new link: the old one keeps the old choices.
 

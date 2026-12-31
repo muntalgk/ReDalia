@@ -31,8 +31,8 @@ def test_pages(client):
         page = client.get(path)
         assert page.status_code == 200
         assert "script-src 'self'" in page.headers["content-security-policy"]
-        assets = re.findall(r"/static/configure\.(?:css|js)\?v=\w+", page.text)
-        assert [client.get(url).status_code for url in assets] == [200, 200]
+        assets = re.findall(r"/static/(?:configure|theme)\.(?:css|js)\?v=\w+", page.text)
+        assert [client.get(url).status_code for url in assets] == [200, 200, 200]
     assert client.get("/health").json()["dalia"] == {"torrents": 6, "titles": 2}
 
 

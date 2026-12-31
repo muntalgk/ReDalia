@@ -84,7 +84,7 @@ class ZileanSearch(BaseModel):
 def _configure_page() -> str:
     """Caches may hold the script and style for hours: a new version gets a new address."""
     page = (STATIC / "configure.html").read_text(encoding="utf-8")
-    for name in ("configure.css", "configure.js"):
+    for name in ("configure.css", "configure.js", "theme.js"):
         version = hashlib.sha256((STATIC / name).read_bytes()).hexdigest()[:10]
         page = page.replace(f"/static/{name}", f"/static/{name}?v={version}")
     return page

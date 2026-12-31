@@ -7,15 +7,21 @@
   <title>ReDalia</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/configure.css">
+  <script src="/static/theme.js"></script>
   <script src="/static/configure.js" defer></script>
 </head>
 <body>
 <main>
   <form id="form" novalidate>
-    <div class="column">
     <header>
       <img src="/static/logo.svg" alt="" width="56" height="56">
-      <button type="button" id="language" lang="en">English</button>
+      <div id="tools">
+        <button type="button" id="language" lang="en">English</button>
+        <button type="button" id="theme">
+          <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1l2.1-2.1M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
       <h1 id="addon">ReDalia</h1>
       <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox, Real-Debrid o AllDebrid, oppure in P2P senza abbonamento.</p>
       <p class="sponsor"><span data-t="powered">Le release arrivano da</span>
@@ -46,9 +52,8 @@
         <input type="password" name="password" autocomplete="off" maxlength="200">
       </label>
     </fieldset>
-    </div>
 
-    <div class="column">
+    <div id="options">
     <fieldset>
       <legend data-t="text">Testo dei risultati</legend>
       <div class="choices" id="presets"></div>
@@ -68,6 +73,7 @@
       </div>
     </fieldset>
 
+    <div>
     <fieldset>
       <legend data-t="results">Quali risultati</legend>
       <span class="label" id="resolutions-label" data-t="resolutions">Risoluzioni</span>
@@ -104,6 +110,7 @@
         <p class="help" id="link-help" data-t="link_help">Il link contiene la tua chiave in forma cifrata. Chi lo ha può usare il tuo account tramite questo addon: non condividerlo.</p>
       </div>
       <p class="help" id="privacy" data-t="privacy">Questa istanza non salva la tua chiave: resta cifrata nel link del tuo addon.</p>
+    </div>
     </div>
     </div>
   </form>
