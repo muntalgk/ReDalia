@@ -49,12 +49,14 @@ SECURITY_HEADERS = {
 PROBLEM_TEXT = {
     "it": {
         Problem.INVALID_KEY: "La chiave non è valida o l'abbonamento è scaduto.",
+        Problem.NEW_DEVICE: "Autorizza il nuovo accesso dall'email del servizio, poi riprova.",
         Problem.LIMIT: "Hai raggiunto un limite del tuo account. Riprova più tardi.",
         Problem.BLOCKED: "Il servizio ha rifiutato la richiesta.",
         Problem.ERROR: "Il servizio non risponde. Riprova tra poco.",
     },
     "en": {
         Problem.INVALID_KEY: "The key is not valid or the subscription has expired.",
+        Problem.NEW_DEVICE: "Allow the new access from the email of the service, then retry.",
         Problem.LIMIT: "You reached a limit of your account. Try again later.",
         Problem.BLOCKED: "The service refused the request.",
         Problem.ERROR: "The service is not answering. Try again soon.",
@@ -69,7 +71,7 @@ class SaveRequest(BaseModel):
 
 
 class PreviewRequest(BaseModel):
-    service: str = Field(default="torbox", pattern="^(torbox|realdebrid|p2p)$")
+    service: str = Field(default="torbox", pattern="^(torbox|realdebrid|alldebrid|p2p)$")
     preset: str = Field(default="custom", max_length=20)
     name_template: str = Field(default="", max_length=TEMPLATE_MAX)
     description_template: str = Field(default="", max_length=TEMPLATE_MAX)
@@ -193,9 +195,9 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             "name": settings.addon_name,
             "description": (
                 "Film e serie in italiano dall'indice Dalia, "
-                "con il tuo account TorBox o Real-Debrid, oppure in P2P. / "
+                "con il tuo account TorBox, Real-Debrid o AllDebrid, oppure in P2P. / "
                 "Italian movies and series from the Dalia index, "
-                "through your TorBox or Real-Debrid account, or P2P."
+                "through your TorBox, Real-Debrid or AllDebrid account, or P2P."
             ),
             "logo": f"{base_url(request)}/static/logo.png",
             "resources": ["stream"],

@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- AllDebrid, next to TorBox and Real-Debrid.
+
+### Changed
+
+- On desktop monitors the configuration page fits in one screen, without scrolling.
+
 ## [0.1.1] - 2026-12-29
 
 ### Changed

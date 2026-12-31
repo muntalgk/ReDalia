@@ -12,11 +12,12 @@
 <body>
 <main>
   <form id="form" novalidate>
+    <div class="column">
     <header>
       <img src="/static/logo.svg" alt="" width="56" height="56">
       <button type="button" id="language" lang="en">English</button>
       <h1 id="addon">ReDalia</h1>
-      <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox o Real-Debrid, oppure in P2P senza abbonamento.</p>
+      <p data-t="intro">Film e serie in italiano su Stremio, con il tuo account TorBox, Real-Debrid o AllDebrid, oppure in P2P senza abbonamento.</p>
       <p class="sponsor"><span data-t="powered">Le release arrivano da</span>
         <a href="https://github.com/muntalgk/Dalia" target="_blank" rel="noopener">Dalia</a><span id="stats"></span>.</p>
       <p id="update" hidden><span id="update-text"></span>
@@ -29,6 +30,7 @@
       <div class="choices">
         <label><input type="radio" name="service" value="torbox" checked><span>TorBox</span></label>
         <label><input type="radio" name="service" value="realdebrid"><span>Real-Debrid</span></label>
+        <label><input type="radio" name="service" value="alldebrid"><span>AllDebrid</span></label>
         <label><input type="radio" name="service" value="p2p"><span>P2P - No debrid</span></label>
       </div>
       <label class="field" id="key-field">
@@ -36,18 +38,22 @@
         <input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="key-help">
       </label>
       <p class="help" id="key-help"><a id="key-link" target="_blank" rel="noopener" data-t="find_key">Dove trovo la chiave</a></p>
-      <p class="help" id="rd-note" hidden data-t="rd_note">Real-Debrid non dice in anticipo cosa è in cache. I risultati con ⚡ sono già nel tuo account, gli altri si verificano quando li apri.</p>
+      <p class="help" id="cache-note" hidden data-t="cache_note">Questo servizio non dice in anticipo cosa è in cache. I risultati con ⚡ sono già nel tuo account, gli altri si verificano quando li apri.</p>
+      <p class="help" id="ad-note" hidden data-t="ad_note">La prima volta AllDebrid ti manda un'email per autorizzare l'accesso da questa istanza: conferma, poi crea l'addon.</p>
       <p class="help" id="p2p-note" hidden data-t="p2p_note">Stremio scarica il video direttamente da altre persone e intanto lo condivide con loro: chi usa lo stesso torrent vede il tuo indirizzo IP.</p>
       <label class="field" id="password-field" hidden>
         <span data-t="password">Password di questa istanza</span>
         <input type="password" name="password" autocomplete="off" maxlength="200">
       </label>
     </fieldset>
+    </div>
 
+    <div class="column">
     <fieldset>
       <legend data-t="text">Testo dei risultati</legend>
       <div class="choices" id="presets"></div>
       <div id="editor" hidden>
+        <div class="templates">
         <label class="field">
           <span data-t="name">Nome</span>
           <textarea name="name_template" rows="2" maxlength="1000" spellcheck="false"></textarea>
@@ -56,6 +62,7 @@
           <span data-t="description">Descrizione</span>
           <textarea name="description_template" rows="6" maxlength="1000" spellcheck="false"></textarea>
         </label>
+        </div>
         <p class="help" data-t="template_help">Tocca una variabile per inserirla. Ciò che scrivi tra [[ e ]] sparisce quando le variabili al suo interno sono vuote.</p>
         <div id="variables"></div>
       </div>
@@ -89,7 +96,7 @@
     </fieldset>
 
     <div id="actions">
-      <button type="submit" data-t="create">Crea il mio addon</button>
+      <button type="submit" id="create" data-t="create">Crea il mio addon</button>
       <p id="error" role="alert"></p>
       <div id="done" tabindex="-1" hidden>
         <a id="install" class="button" data-t="install">Installa in Stremio</a>
@@ -97,6 +104,7 @@
         <p class="help" id="link-help" data-t="link_help">Il link contiene la tua chiave in forma cifrata. Chi lo ha può usare il tuo account tramite questo addon: non condividerlo.</p>
       </div>
       <p class="help" id="privacy" data-t="privacy">Questa istanza non salva la tua chiave: resta cifrata nel link del tuo addon.</p>
+    </div>
     </div>
   </form>
 

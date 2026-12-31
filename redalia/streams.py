@@ -28,7 +28,7 @@ from redalia.settings import Settings
 log = logging.getLogger("redalia.streams")
 
 MAX_CANDIDATES = 100  # releases checked on the debrid service for each request
-LIBRARY_TTL = 60  # Real-Debrid libraries change as people click
+LIBRARY_TTL = 60  # Real-Debrid and AllDebrid libraries change as people click
 LINK_TTL = 3600
 SEEDERS_TTL = 300
 
@@ -80,6 +80,7 @@ class Streams:
         self._availability = {
             "torbox": TTLCache(settings.cache_ttl),
             "realdebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
+            "alldebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
         }
         self._links = TTLCache(LINK_TTL)
         self._seeders = TTLCache(SEEDERS_TTL)

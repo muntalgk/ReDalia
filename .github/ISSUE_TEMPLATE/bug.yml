@@ -22,7 +22,7 @@ body:
     id: service
     attributes:
       label: Debrid service
-      options: [TorBox, Real-Debrid]
+      options: [TorBox, Real-Debrid, AllDebrid]
     validations:
       required: true
   - type: dropdown

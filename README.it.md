@@ -4,7 +4,7 @@
 
 # ReDalia
 
-**Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox o Real-Debrid, oppure in P2P senza abbonamento.
+**Un addon per Stremio** con film e serie in italiano, tramite il tuo account TorBox, Real-Debrid o AllDebrid, oppure in P2P senza abbonamento.
 
 ### [▶ Provalo sull'istanza pubblica](https://redalia.stream/configure)
 
@@ -51,7 +51,7 @@ ad altri, vedi [Istanza pubblica](#istanza-pubblica).
 
 ## Funzioni
 
-- **TorBox e Real-Debrid**, con il file giusto scelto dentro stagioni, serie complete e
+- **TorBox, Real-Debrid e AllDebrid**, con il file giusto scelto dentro stagioni, serie complete e
   raccolte di film. Quando non è sicuro quale sia, la release non viene mostrata.
 - **P2P senza debrid**: nessun account e nessuna chiave, per film ed episodi singoli.
 - **Il tuo testo**: quattro stili pronti, o un modello tuo con anteprima dal vivo.
@@ -59,6 +59,25 @@ ad altri, vedi [Istanza pubblica](#istanza-pubblica).
 - **Nessuna chiave salvata**: la configurazione viaggia cifrata nel link dell'addon.
 - **Sempre aggiornato**: l'indice si rinnova da solo quando Dalia cambia.
 - **Anime** dai cataloghi Kitsu, e speciali numerati come su IMDb.
+
+## Le tue scelte
+
+Si impostano nella [pagina di configurazione](https://redalia.stream/configure), e si cambiano poi dal
+pulsante *Configura* dell'addon in Stremio.
+
+| Scelta | Opzioni | All'inizio |
+|---|---|---|
+| Come guardare | TorBox, Real-Debrid, AllDebrid, o P2P senza debrid. Vedi [le differenze](#le-differenze-tra-i-servizi-debrid) | TorBox |
+| Chiave API | Quella del tuo servizio debrid: la pagina ha il link per trovarla. Con il P2P non serve | |
+| Testo dei risultati | Classico, Compatto, Completo, Essenziale o [Personalizzato](#testo-personalizzato) | Classico |
+| Risoluzioni | 2160p, 1440p, 1080p, 720p, 576p, 480p, e le release che non la dicono | Tutte |
+| Ordina per | Qualità o dimensione | Qualità |
+| Risultati al massimo | Da 1 a 50. Un'istanza può [cambiare il limite](#configurazione) | 10 |
+| Dimensione massima | In GB. Le stagioni di cui non si conoscono ancora i file compaiono sempre | Nessun limite |
+| Release non in cache | Scaricarle nel tuo account quando le apri. Non con il P2P | No |
+| Lingua | Italiano o inglese, per la pagina e i messaggi | Quella del browser |
+
+Dopo una modifica installa il nuovo link: quello vecchio tiene le scelte di prima.
 
 ## Come funziona
 
@@ -80,18 +99,21 @@ torrent a Stremio, che lo scarica dalle persone che lo condividono.
 - **Il tuo indirizzo IP è visibile** a chi usa lo stesso torrent, e mentre guardi condividi anche tu.
 - Serve un'app di Stremio che riproduca i torrent.
 
-### Le differenze tra TorBox e Real-Debrid
+### Le differenze tra i servizi debrid
 
-| | TorBox | Real-Debrid |
+| | TorBox | Real-Debrid e AllDebrid |
 |---|---|---|
-| Prima del clic | Compaiono solo le release in cache (⚡) | Real-Debrid non dice cosa è in cache: ⚡ indica ciò che è già nel tuo account |
+| Prima del clic | Compaiono solo le release in cache (⚡) | Non dicono cosa è in cache: ⚡ indica ciò che è già nel tuo account |
 | Dopo il clic | Parte | Parte se è in cache, altrimenti un breve video avvisa che non lo è e il torrent viene tolto dal tuo account |
 
-Con l'opzione per scaricare le release non in cache, TorBox elenca anche quelle (⏳), e su entrambi i
+Con l'opzione per scaricare le release non in cache, TorBox elenca anche quelle (⏳), e su tutti i
 servizi il clic avvia il download nel tuo account.
 
+AllDebrid ti manda un'email la prima volta che una chiave viene usata da un posto nuovo, come questa
+istanza: autorizza l'accesso, poi riprova.
+
 > [!NOTE]
-> TorBox è provato con il servizio vero. Real-Debrid per ora solo con uno simulato: le
+> TorBox e AllDebrid sono provati con il servizio vero. Real-Debrid per ora solo con uno simulato: le
 > [segnalazioni](https://github.com/muntalgk/redalia/issues) sono benvenute.
 
 ## Ospitarlo da sé
@@ -161,7 +183,7 @@ richieste: con nginx, `access_log off;`.
 > - Conserva una copia di `secret.key` nel volume dei dati, o imposta tu `SECRET_KEY`: senza, tutti i
 >   link già installati smettono di funzionare.
 > - Usa un solo processo: cache e limiti stanno nella sua memoria.
-> - Real-Debrid può rifiutare le richieste dagli indirizzi di alcuni fornitori di hosting.
+> - Real-Debrid e AllDebrid possono rifiutare le richieste dagli indirizzi di alcuni fornitori di hosting.
 
 ### Dal sorgente
 
@@ -322,7 +344,7 @@ sotto il titolo sbagliato si segnalano a [Dalia](https://github.com/muntalgk/Dal
 
 ReDalia non ospita e non distribuisce contenuti: cerca in un indice di metadati e parla con l'account
 che gli fornisci. Sei responsabile di ciò a cui accedi e del rispetto delle leggi del tuo paese e dei
-termini del tuo servizio debrid. Il progetto non è affiliato a Stremio, TorBox o Real-Debrid.
+termini del tuo servizio debrid. Il progetto non è affiliato a Stremio, TorBox, Real-Debrid o AllDebrid.
 
 ## Licenza
 

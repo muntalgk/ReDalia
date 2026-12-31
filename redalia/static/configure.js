@@ -3,7 +3,7 @@
 // Italian lives in the page; everything else is here.
 const TEXT = {
   en: {
-    intro: "Italian movies and series on Stremio, through your TorBox or Real-Debrid account, or P2P without a subscription.",
+    intro: "Italian movies and series on Stremio, through your TorBox, Real-Debrid or AllDebrid account, or P2P without a subscription.",
     powered: "Releases come from",
     update: "ReDalia {version} is out.",
     update_news: "What's new",
@@ -12,7 +12,8 @@ const TEXT = {
     p2p_note: "Stremio downloads the video straight from other people and shares it with them meanwhile: whoever uses the same torrent sees your IP address.",
     key: "API key",
     find_key: "Where to find the key",
-    rd_note: "Real-Debrid does not say in advance what is cached. Results with ⚡ are already in your account, the others are checked when you open them.",
+    cache_note: "This service does not say in advance what is cached. Results with ⚡ are already in your account, the others are checked when you open them.",
+    ad_note: "The first time, AllDebrid sends you an email to allow access from this instance: confirm it, then create the addon.",
     password: "Password of this instance",
     text: "Text of the results",
     name: "Name",
@@ -41,6 +42,7 @@ const TEXT = {
     other: "Other",
     missing_key: "Enter your API key.",
     invalid_key: "The service did not accept this key. Check that it is complete and that your subscription is active.",
+    new_device: "AllDebrid sent you an email to allow access from this instance. Confirm it, then press the button again.",
     limit: "The service is limiting requests for your account. Try again in a few minutes.",
     "wrong password": "The password of this instance is wrong.",
     "too many requests": "Too many attempts. Wait a minute and try again.",
@@ -59,6 +61,7 @@ const TEXT = {
     other: "Altre",
     missing_key: "Inserisci la tua chiave API.",
     invalid_key: "Il servizio non ha accettato la chiave. Controlla che sia completa e che l'abbonamento sia attivo.",
+    new_device: "AllDebrid ti ha mandato un'email per autorizzare l'accesso da questa istanza. Conferma, poi premi di nuovo il pulsante.",
     limit: "Il servizio sta limitando le richieste del tuo account. Riprova tra qualche minuto.",
     "wrong password": "La password di questa istanza è sbagliata.",
     "too many requests": "Troppi tentativi. Aspetta un minuto e riprova.",
@@ -72,6 +75,7 @@ const UPDATE_GUIDES = { it: "README.it.md#aggiornare", en: "README.md#updating" 
 const KEY_PAGES = {
   torbox: "https://torbox.app/settings",
   realdebrid: "https://real-debrid.com/apitoken",
+  alldebrid: "https://alldebrid.com/apikeys/",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -109,11 +113,13 @@ function translate() {
 function showService() {
   const service = field.service.value;
   const debrid = service !== "p2p";
-  for (const id of ["key-field", "key-help", "uncached-field", "link-help", "privacy"])
+  for (const id of ["key-field", "key-help", "uncached-field", "link-help"])
     $(id).hidden = !debrid;
   $("p2p-note").hidden = debrid;
+  $("privacy").hidden = !debrid || !$("done").hidden;
   if (debrid) $("key-link").href = KEY_PAGES[service];
-  $("rd-note").hidden = service !== "realdebrid";
+  $("cache-note").hidden = !["realdebrid", "alldebrid"].includes(service);
+  $("ad-note").hidden = service !== "alldebrid";
   field.api_key.placeholder = savedService === service ? t("keep_key") : "";
 }
 
@@ -216,12 +222,19 @@ function presetChanged() {
   $("editor").hidden = preset !== "custom";
 }
 
+// The link takes the place of the button that made it, until a choice changes.
+function showDone(done) {
+  $("done").hidden = !done;
+  $("create").hidden = done;
+  $("privacy").hidden = done || field.service.value === "p2p";
+}
+
 function showError(key) {
   $("error").textContent = key ? (TEXT[language][key] ?? t("unavailable")) : "";
 }
 
 form.addEventListener("input", (event) => {
-  $("done").hidden = true; // the link no longer matches the choices
+  showDone(false); // the link no longer matches the choices
   showError("");
   if (event.target.name === "service") showService();
   if (event.target.name === "preset") presetChanged();
@@ -278,7 +291,7 @@ form.addEventListener("submit", async (event) => {
     $("install").href = manifest_url.replace(/^https?:/, "stremio:");
     $("copy").dataset.url = manifest_url;
     $("copy").textContent = t("copy");
-    $("done").hidden = false;
+    showDone(true);
     $("done").focus();
   } catch (error) {
     showError(error.message);

@@ -19,7 +19,7 @@ TEMPLATE_MAX = 1000
 class UserConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    service: Literal["torbox", "realdebrid", "p2p"]
+    service: Literal["torbox", "realdebrid", "alldebrid", "p2p"]
     api_key: str = Field(default="", max_length=200, pattern=r"^[A-Za-z0-9_.\-]*$", repr=False)
     language: Literal["it", "en"] = "it"
 

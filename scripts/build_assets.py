@@ -16,6 +16,10 @@ TEXTS = {
         ("Chiave non valida", "Controlla chiave e abbonamento", "nella pagina di configurazione."),
         ("Key not valid", "Check your key and subscription", "on the configuration page."),
     ),
+    "new_device": (
+        ("Accesso da autorizzare", "Apri l'email del tuo servizio debrid", "e conferma, poi riprova."),
+        ("Access to be allowed", "Open the email of your debrid service", "and confirm, then try again."),
+    ),
     "not_cached": (
         ("Non è pronta", "Questa release non è nella cache", "del servizio. Provane un'altra."),
         ("Not ready", "This release is not cached", "on the service. Try another one."),

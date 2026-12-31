@@ -19,7 +19,7 @@ uv run pytest
 ```
 
 The tests never use the network: `tests/conftest.py` builds a small Dalia and answers in place of
-TorBox, Real-Debrid and Cinemeta. Every fix should come with the test that would have caught it.
+TorBox, Real-Debrid, AllDebrid and Cinemeta. Every fix should come with the test that would have caught it.
 
 To try a change against the real TorBox, put your API key in a file outside the repository. The
 script removes from the account the torrents it adds.

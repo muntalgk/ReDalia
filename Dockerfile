@@ -13,7 +13,7 @@ RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.13-slim-trixie
 LABEL org.opencontainers.image.title="ReDalia" \
-      org.opencontainers.image.description="Italian movies and series on Stremio, through your own TorBox or Real-Debrid account" \
+      org.opencontainers.image.description="Italian movies and series on Stremio, through your own TorBox, Real-Debrid or AllDebrid account" \
       org.opencontainers.image.source="https://github.com/muntalgk/redalia" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN useradd --uid 1000 --create-home redalia && install -d -o redalia -g redalia /app/data

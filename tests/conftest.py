@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from redalia import seeders
 from redalia.app import create_app
+from redalia.debrid.alldebrid import AllDebrid
 from redalia.debrid.realdebrid import RealDebrid
 from redalia.settings import Settings
 
@@ -99,6 +100,7 @@ def sharing(monkeypatch):
 @pytest.fixture
 def make_client(tmp_path, network, sharing, monkeypatch):
     monkeypatch.setattr(RealDebrid, "poll_seconds", 0)
+    monkeypatch.setattr(AllDebrid, "poll_seconds", 0)
     clients = []
 
     def make(**overrides):

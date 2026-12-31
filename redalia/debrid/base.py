@@ -14,6 +14,7 @@ class Problem(StrEnum):
     """Why something cannot be played. Each one has a video in ``static/videos``."""
 
     INVALID_KEY = "invalid_key"
+    NEW_DEVICE = "new_device"  # the service wants the user to confirm this instance
     NOT_CACHED = "not_cached"
     DOWNLOADING = "downloading"
     LIMIT = "limit"

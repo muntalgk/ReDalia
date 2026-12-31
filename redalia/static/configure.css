@@ -163,3 +163,34 @@ aside h2 { margin: 0 0 1.25rem; font-size: 1.6rem; font-weight: 650; letter-spac
 @media (max-width: 30rem) {
   .result { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 }
+
+/* Desktop monitors: everything in one screen. Sizes follow the window, so that Full HD and 2K
+   show the same page; a very low window scrolls as usual. */
+@media (min-width: 75rem) {
+  html { font-size: clamp(0.8125rem, min(0.83vw, 1.65vh), 1.75rem); }
+  main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0 4rem;
+    align-items: start;
+    max-width: none;
+    padding: 3rem 4rem 1rem;
+  }
+  .screen { padding: 3rem 3rem 1rem; }
+  header { margin-bottom: 2.25rem; }
+  fieldset { margin-bottom: 1.6rem; }
+  legend { margin-bottom: 0.6rem; }
+  legend + .label { margin-top: 0; }
+  .field { margin-top: 0.8rem; }
+  .choices { gap: 0.35rem; }
+  .choices span { padding: 0.45rem 0.8rem; font-size: 1rem; }
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.25fr); }
+  .check { margin-top: 1rem; }
+  .templates { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3.2fr); gap: 0 1rem; }
+  .templates .field { display: flex; flex-direction: column; }
+  .templates textarea { flex: 1; resize: none; font-size: 0.95rem; line-height: 1.5; }
+  #variables { gap: 0.3rem; margin-top: 0.5rem; }
+  #variables button { padding: 0.15rem 0.45rem; font-size: 0.9rem; }
+  #done { margin-top: 0; padding: 1rem; }
+}
