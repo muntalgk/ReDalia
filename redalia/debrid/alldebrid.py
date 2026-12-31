@@ -20,6 +20,7 @@ _PROBLEMS = {
     "MUST_BE_PREMIUM": Problem.INVALID_KEY,
     "MAGNET_MUST_BE_PREMIUM": Problem.INVALID_KEY,
     "FREE_TRIAL_LIMIT_REACHED": Problem.LIMIT,
+    "MAGNET_TOO_MANY": Problem.LIMIT,
     "MAGNET_TOO_MANY_ACTIVE": Problem.LIMIT,
     "LINK_HOST_LIMIT_REACHED": Problem.LIMIT,
     "LINK_TOO_MANY_DOWNLOADS": Problem.LIMIT,
@@ -79,6 +80,10 @@ class AllDebrid(Debrid):
                 return url
             keep = add_uncached
             raise DebridError(Problem.DOWNLOADING if add_uncached else Problem.NOT_CACHED)
+        except DebridError as exc:
+            # a link still being made: the next click goes on from here
+            keep = keep or exc.problem is Problem.DOWNLOADING
+            raise
         finally:
             # Leave no trace of a failed attempt, but never touch what was there before.
             if not keep and magnet["id"] not in {m["id"] for m in library}:

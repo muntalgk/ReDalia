@@ -145,7 +145,7 @@ The same image runs on Windows 10 and 11. Install
 this in PowerShell:
 
 ```powershell
-docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-data:/app/data ghcr.io/muntalgk/redalia:edge
+docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-data:/app/data ghcr.io/muntalgk/redalia:latest
 ```
 
 Open <http://localhost:7166>, create the link and install it in Stremio on the same PC: other devices
@@ -203,7 +203,7 @@ When a new release is out, the configuration page says so. Links and data are ke
 |---|---|
 | `compose.yaml` | `docker compose pull && docker compose up -d` |
 | `compose.public.yaml` | `docker compose -f compose.public.yaml pull && docker compose -f compose.public.yaml up -d` |
-| Windows | `docker pull ghcr.io/muntalgk/redalia:edge`, `docker rm -f redalia`, then the [first command](#windows) again |
+| Windows | `docker pull ghcr.io/muntalgk/redalia:latest`, `docker rm -f redalia`, then the [first command](#windows) again |
 | Source | `git pull`, then start ReDalia again |
 
 If `REDALIA_VERSION` in `.env` names a release, such as `v0.1.0`, change it first.
@@ -331,7 +331,7 @@ With P2P, the people who use the same torrent see your address: see
 
 The instance writes no key, link or viewer address to disk or logs. Whoever runs it could still read
 the keys that pass through: if you do not trust the operator, host your own. Your address is sent to
-the debrid service, which uses it to pick the nearest server. An instance may count requests and
+TorBox and Real-Debrid, which use it to pick the nearest server; AllDebrid does not ask for it. An instance may count requests and
 active accounts, only as totals. It asks GitHub once a day if a new release is out: `UPDATE_CHECK=false`
 turns that off. See [SECURITY.md](SECURITY.md).
 

@@ -11,10 +11,10 @@ VIDEO_EXTENSIONS = tuple(
 )
 # "S01E06", "s01 e06", "S01E01-16", "S01E01-E16", "S01E01 - E16". The separator leaves "."
 # out, so "S02E03.1080p" is not a range up to 108; and after a spaced dash the "e" is needed,
-# because "S01E02 - 46 Long" is a title.
+# because "S01E02 - 46 Long" is a title. "S01E02-720p" and "S01E02-10bit" are not ranges.
 _SXE_RE = re.compile(
     r"s(\d{1,2})\s*[\W_]{0,3}\s*ep?(\d{1,3})"
-    r"(?:(?:\s*[-–]{1,3}\s*ep?\.?\s*|[-–]{1,3})(\d{1,3})(?!\d))?",
+    r"(?:(?:\s*[-–]{1,3}\s*ep?\.?\s*|[-–]{1,3})(\d{1,3})(?!\d|[pi](?![^\W_])|[ ._-]?bit))?",
     re.I,
 )
 _NXE_RE = re.compile(r"(?<!\d)(\d{1,2})x(\d{1,3})(?!\d)", re.I)
@@ -292,6 +292,14 @@ def is_collection(release: str) -> bool:
     return bool(_COLLECTION_RE.search(re.sub(r"[._]", " ", release)))
 
 
+def _is_dated(file: File, year: str, right: bool) -> bool:
+    """Whether the name has a year, and it is the right one or not, give or take one."""
+    years = [int(y) for y in _YEAR_RE.findall(_clean(file.name))]
+    if not years or not year.isdigit():
+        return False
+    return any(abs(int(year) - y) <= 1 for y in years) == right
+
+
 def pick_movie(files: list[File], release: str = "", year: str = "") -> File | None:
     """The film, or None when it is in pieces or cannot be told from the others with it."""
     videos = [f for f in files if f.is_video]
@@ -300,7 +308,13 @@ def pick_movie(files: list[File], release: str = "", year: str = "") -> File | N
     largest = max(videos, key=lambda f: f.size)
     films = [f for f in videos if f.size >= largest.size / 4]
     if len(films) == 1:
-        return largest
+        others = [f for f in videos if f is not largest and not _EXTRA_RE.search(_clean(f.name))]
+        if not others or not _is_dated(largest, year, right=False):
+            return largest
+        # the largest is a film of another year: is the wanted one next to it?
+        films = [f for f in others if _is_dated(f, year, right=True)]
+        if not films:
+            return None if is_collection(release) else largest
     for f in films:
         if f.name.rpartition("/")[2] == release:
             return f

@@ -1,5 +1,8 @@
+import httpx
 import pytest
 from conftest import EPISODE, FILM_4K, FILM_HD, MOVIE, SEASON, SERIES
+
+from redalia.debrid.realdebrid import RealDebrid
 
 API = "api.real-debrid.com/rest/1.0"
 LINK = "https://real-debrid.test/video"
@@ -146,3 +149,32 @@ def test_free_accounts_are_refused(client, account):
     body = {"config": {"service": "realdebrid", "api_key": "RDKEY"}}
     response = client.post("/api/config", json=body)
     assert (response.status_code, response.json()["detail"]) == (400, "invalid_key")
+
+
+@pytest.mark.parametrize("stated", [True, False])
+def test_a_large_library_is_read_to_the_end(client, account, monkeypatch, stated):
+    monkeypatch.setattr(RealDebrid, "page_size", 2)
+    for n in range(4):
+        account.own(f"T{n}", str(n) * 40)
+    account.own("NEW", SEASON, status="magnet_conversion", selected=())
+    account.converts = False  # adding it again answers with the same id
+
+    def page(request):
+        first = (int(request.url.params["page"]) - 1) * 2
+        headers = {"x-total-count": str(len(account.torrents))} if stated else {}
+        found = list(account.torrents.values())[first : first + 2]
+        return httpx.Response(200, json=found, headers=headers)
+
+    account.network.on("GET", f"{API}/torrents", page)
+    assert play(client).endswith("/not_cached.it.mp4")
+    assert "NEW" in account.torrents
+
+
+def test_nothing_is_deleted_when_the_library_is_not_whole(client, account):
+    def page(_request):
+        return httpx.Response(200, json=[], headers={"x-total-count": "1"})
+
+    account.network.on("GET", f"{API}/torrents", page)
+    account.cached = False
+    assert play(client).endswith("/not_cached.it.mp4")
+    assert "NEW" in account.torrents

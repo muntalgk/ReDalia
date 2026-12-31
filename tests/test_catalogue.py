@@ -74,3 +74,16 @@ def test_queries(tmp_path):
         assert await dalia.search() == []
 
     asyncio.run(run())
+
+
+def test_a_download_too_large_is_refused(tmp_path, monkeypatch):
+    async def run():
+        site = Site(make_dalia(tmp_path / "a.db").read_bytes())
+        dalia = catalogue(URL, tmp_path, site)
+        monkeypatch.setattr("redalia.catalogue.MAX_BYTES", len(site.content) - 1)
+        with pytest.raises(CatalogueError):
+            await dalia.refresh()
+        monkeypatch.setattr("redalia.catalogue.MAX_BYTES", len(site.content))
+        assert await dalia.refresh() is True
+
+    asyncio.run(run())

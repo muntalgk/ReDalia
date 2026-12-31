@@ -4,6 +4,7 @@ import asyncio
 import logging
 from dataclasses import dataclass, replace
 from urllib.parse import quote
+from weakref import WeakValueDictionary
 
 import httpx
 
@@ -11,7 +12,7 @@ from redalia import p2p, seeders
 from redalia.cache import TTLCache
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import UserConfig
-from redalia.debrid import SERVICES, Availability, Wanted, connect
+from redalia.debrid import SERVICES, Availability, Wanted, answer, connect
 from redalia.episodes import File, pack_of
 from redalia.formatter import Card
 from redalia.metadata import Media, Metadata, Title
@@ -31,6 +32,7 @@ MAX_CANDIDATES = 100  # releases checked on the debrid service for each request
 LIBRARY_TTL = 60  # Real-Debrid and AllDebrid libraries change as people click
 LINK_TTL = 3600
 SEEDERS_TTL = 300
+MAX_AVAILABILITY = 500  # answers kept: each may list the files of a hundred packs
 
 
 def service_labels(service: str) -> tuple[str, str]:
@@ -78,11 +80,12 @@ class Streams:
         self._metadata = metadata
         self._http = http
         self._availability = {
-            "torbox": TTLCache(settings.cache_ttl),
-            "realdebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
-            "alldebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl)),
+            "torbox": TTLCache(settings.cache_ttl, MAX_AVAILABILITY),
+            "realdebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl), MAX_AVAILABILITY),
+            "alldebrid": TTLCache(min(LIBRARY_TTL, settings.cache_ttl), MAX_AVAILABILITY),
         }
         self._links = TTLCache(LINK_TTL)
+        self._opening: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
         self._seeders = TTLCache(SEEDERS_TTL)
 
     async def find(
@@ -171,7 +174,7 @@ class Streams:
         debrid = connect(config.service, config.api_key, self._http, ip)
         available, title = await asyncio.gather(
             self._availability[config.service].get(
-                (config.account, tuple(hashes)), lambda: debrid.availability(hashes)
+                (config.account, tuple(hashes)), lambda: answer(debrid.availability(hashes))
             ),
             self._metadata.title(media),
         )
@@ -204,10 +207,16 @@ class Streams:
         title = await self._metadata.title(media)
         wanted = _wanted(infohash, torrent, media, title)
         debrid = connect(config.service, config.api_key, self._http, ip)
+
+        async def load() -> str:
+            # One at a time for each torrent of an account: an attempt that fails removes the
+            # torrent it added, and must not take it away from another one.
+            lock = self._opening.setdefault((config.account, infohash), asyncio.Lock())
+            async with lock:
+                return await answer(debrid.link(wanted, config.uncached))
+
         # Players open the same address many times: seeking must not start over.
-        return await self._links.get(
-            (config.account, wanted), lambda: debrid.link(wanted, config.uncached)
-        )
+        return await self._links.get((config.account, wanted), load)
 
     async def _candidates(self, media: Media) -> list[Torrent]:
         if media.type == "movie":

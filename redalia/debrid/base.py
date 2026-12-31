@@ -1,13 +1,17 @@
 """The interface every debrid service implements."""
 
 import asyncio
+import logging
 from abc import ABC, abstractmethod
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
 import httpx
 
 from redalia.episodes import File, Pack, pick_file, pick_movie
+
+log = logging.getLogger("redalia.debrid")
 
 
 class Problem(StrEnum):
@@ -27,6 +31,15 @@ class DebridError(Exception):
     def __init__(self, problem: Problem, detail: str = ""):
         super().__init__(f"{problem}: {detail}" if detail else str(problem))
         self.problem = problem
+
+
+async def answer[T](call: Awaitable[T]) -> T:
+    """What a client returns. An answer in an unexpected shape is a failure of the service."""
+    try:
+        return await call
+    except (AttributeError, IndexError, KeyError, TypeError) as exc:
+        log.exception("unexpected answer from the debrid service")
+        raise DebridError(Problem.ERROR, "unexpected answer") from exc
 
 
 @dataclass(frozen=True)

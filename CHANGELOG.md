@@ -5,6 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+
+- Real-Debrid: an attempt that fails no longer risks removing a torrent that was already there, in
+  accounts with more than 2500.
+- AllDebrid: when a link takes time to be made, the torrent is kept and the next attempt goes on from
+  there. Accounts with too many torrents are told so.
+- Two episodes of the same pack opened at the same moment no longer remove each other's torrent.
+- Memory no longer grows with results that have expired.
+- Cookies from the debrid services are never kept, so one can never go out with another user's request.
+- Files such as `S01E02-720p` are not taken for a range of episodes, and the largest film of a
+  collection is no longer played in place of the one asked for.
+- Configuration page: it asks for at least one resolution, a change of language asks for a new link,
+  and temporary failures are no longer blamed on the link.
+- Unexpected requests and answers give a proper error, and internal errors are counted in the metrics.
+
+### Changed
+
+- Limits count an IPv6 network as one visitor.
+- Active accounts are noted, in memory, only when metrics are on.
+- A download of Dalia larger than 500 MB is refused.
+- On Windows the instructions install the last release.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

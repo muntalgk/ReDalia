@@ -8,6 +8,7 @@ import logging
 import secrets
 import time
 from collections.abc import AsyncIterator
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -24,7 +25,7 @@ from redalia import __version__, p2p, torznab
 from redalia.cache import RateLimiter
 from redalia.catalogue import Catalogue, Torrent
 from redalia.config import TEMPLATE_MAX, ConfigCodec, UserConfig
-from redalia.debrid import DebridError, Problem, connect
+from redalia.debrid import DebridError, Problem, answer, connect
 from redalia.formatter import PRESETS, VARIABLES, Card, Template, TemplateError
 from redalia.metadata import Metadata
 from redalia.metrics import CONTENT_TYPE, Metrics
@@ -96,6 +97,8 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     http = httpx.AsyncClient(
         timeout=settings.http_timeout,
         transport=transport,
+        # Shared by all the users: a cookie given to one must never go out with another.
+        cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
         headers={"User-Agent": f"ReDalia/{__version__}"},
         limits=httpx.Limits(max_connections=200, max_keepalive_connections=50),
     )
@@ -127,12 +130,18 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     )
     app.state.catalogue = catalogue
     app.state.codec = codec
+    app.state.http = http
+    app.state.metrics = metrics
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "HEAD"])
 
     @app.middleware("http")
     async def finish(request: Request, call_next) -> Response:
         started = time.monotonic()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:  # answered here, so that metrics count it
+            log.exception("internal error")
+            response = JSONResponse({"detail": "internal error"}, 500)
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         if not request.url.path.startswith("/static/"):
@@ -155,6 +164,17 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     def client_ip(request: Request) -> str:
         return request.client.host if request.client else ""
 
+    def visitor(request: Request) -> str:
+        """Who a limit applies to: an IPv6 user has a whole /64 of addresses."""
+        ip = client_ip(request)
+        try:
+            address = ipaddress.ip_address(ip)
+        except ValueError:
+            return ip
+        if address.version == 4 or address.ipv4_mapped:
+            return ip
+        return str(ipaddress.ip_network((address.packed, 64), strict=False))
+
     def public_ip(request: Request) -> str:
         try:
             ip = client_ip(request)
@@ -166,7 +186,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         return settings.base_url or str(request.base_url).rstrip("/")
 
     def limited(request: Request) -> None:
-        if not requests_limit.allow(client_ip(request)):
+        if not requests_limit.allow(visitor(request)):
             raise HTTPException(429, "too many requests")
 
     def user_config(token: str, request: Request) -> UserConfig:
@@ -175,10 +195,11 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             raise HTTPException(404, "unknown configuration")
         if config.service == p2p.SERVICE:
             # Without a key all these users would look like the same account.
-            account, caller = hashlib.sha256(token.encode()).hexdigest(), client_ip(request)
+            account, caller = hashlib.sha256(token.encode()).hexdigest(), visitor(request)
         else:
             account = caller = config.account
-        metrics.account(account)
+        if settings.metrics_enabled:
+            metrics.account(account)
         if not requests_limit.allow(caller):
             raise HTTPException(429, "too many requests")
         return config
@@ -271,7 +292,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
 
     @app.post("/api/config")
     async def save(body: SaveRequest, request: Request) -> dict:
-        if not saves_limit.allow(client_ip(request)):
+        if not saves_limit.allow(visitor(request)):
             raise HTTPException(429, "too many requests")
         if settings.access_password and not secrets.compare_digest(
             body.password.encode(), settings.access_password.encode()
@@ -286,7 +307,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             if not config.api_key:
                 raise HTTPException(400, Problem.INVALID_KEY)
             try:
-                await connect(config.service, config.api_key, http).check_account()
+                await answer(connect(config.service, config.api_key, http).check_account())
             except DebridError as exc:
                 raise HTTPException(400, exc.problem) from None
         url = f"{base_url(request)}/{codec.encode(config)}"
@@ -356,6 +377,8 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
                     int(params[k]) if params.get(k) else None for k in ("season", "episode")
                 )
             except ValueError:
+                return []
+            if any(number is not None and not 0 <= number <= 9999 for number in (season, episode)):
                 return []
             query, imdb_id = params.get("query", "")[:300], params.get("imdbid", "")
             found = await catalogue.search(query, imdb_id, season, episode)

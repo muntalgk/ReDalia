@@ -3,7 +3,7 @@
 import httpx
 
 from redalia.debrid.alldebrid import AllDebrid
-from redalia.debrid.base import Availability, Debrid, DebridError, Problem, Wanted
+from redalia.debrid.base import Availability, Debrid, DebridError, Problem, Wanted, answer
 from redalia.debrid.realdebrid import RealDebrid
 from redalia.debrid.torbox import TorBox
 
@@ -18,4 +18,13 @@ def connect(service: str, api_key: str, http: httpx.AsyncClient, ip: str = "") -
     return SERVICES[service](api_key, http, ip)
 
 
-__all__ = ["SERVICES", "Availability", "Debrid", "DebridError", "Problem", "Wanted", "connect"]
+__all__ = [
+    "SERVICES",
+    "Availability",
+    "Debrid",
+    "DebridError",
+    "Problem",
+    "Wanted",
+    "answer",
+    "connect",
+]

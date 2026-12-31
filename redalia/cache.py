@@ -21,8 +21,7 @@ class TTLCache:
         task = asyncio.ensure_future(load())
         self._items[key] = (time.monotonic() + self.ttl, task)
         self._items.move_to_end(key)
-        while len(self._items) > self.max_items:
-            self._items.popitem(last=False)
+        self._make_room()
 
         def drop_failure(done: asyncio.Future) -> None:
             failed = done.cancelled() or done.exception() is not None
@@ -31,6 +30,15 @@ class TTLCache:
 
         task.add_done_callback(drop_failure)
         return await asyncio.shield(task)
+
+    def _make_room(self) -> None:
+        """Items are in order of expiry, so the ones to drop are all at the beginning."""
+        now = time.monotonic()
+        while self._items:
+            expires, task = next(iter(self._items.values()))
+            if len(self._items) <= self.max_items and not (task.done() and expires <= now):
+                break
+            self._items.popitem(last=False)
 
     def forget(self, key: Hashable) -> None:
         self._items.pop(key, None)

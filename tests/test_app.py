@@ -1,8 +1,10 @@
 import logging
 import re
 
+import httpx
 import pytest
 from conftest import COMPLETE, EPISODE, MOVIE, SEASON, SERIES
+from fastapi.testclient import TestClient
 
 TORBOX = "api.torbox.app/v1/api"
 KEY = "very-secret-key"
@@ -149,3 +151,50 @@ def test_metrics_are_totals_without_names(client, make_client):
     assert "redalia_active_accounts 1\n" in text
     assert made not in text
     assert KEY not in text
+
+
+def test_accounts_are_noted_only_for_metrics(client, make_client):
+    for instance, noted in ((client, 0), (make_client(metrics_enabled=True), 1)):
+        instance.get(f"/{token(save(instance))}/manifest.json")
+        assert len(instance.app.state.metrics._seen) == noted
+
+
+def test_a_cookie_never_reaches_another_user(client, network):
+    answer = {"success": True, "data": {"plan": 1}}
+    cookie = httpx.Response(200, json=answer, headers={"set-cookie": "session=first"})
+    network.on("GET", f"{TORBOX}/user/me", cookie)
+    save(client, api_key="first")
+    save(client, api_key="second")
+    assert [r.headers.get("cookie") for r in network.calls("GET", f"{TORBOX}/user/me")] == [
+        None
+    ] * 2
+
+
+def test_an_ipv6_network_counts_as_one_visitor(client):
+    def saves(addresses):
+        visitors = [TestClient(client.app, client=(ip, 1)) for ip in addresses]
+        return [save(visitor).status_code for visitor in visitors]
+
+    assert saves(f"2001:db8:1:2::{n:x}" for n in range(1, 12)) == [200] * 10 + [429]
+    assert saves(["2001:db8:1:3::1"]) == [200]
+    # IPv4 addresses written as IPv6 all share the same /64
+    assert saves(f"::ffff:192.0.2.{n}" for n in range(1, 12)) == [200] * 11
+
+
+def test_internal_errors_are_counted_and_say_nothing(make_client, monkeypatch):
+    client = make_client(metrics_enabled=True)
+
+    async def broken(*_args):
+        raise RuntimeError("private detail")
+
+    monkeypatch.setattr(client.app.state.catalogue, "search", broken)
+    response = client.get("/dmm/filtered", params={"Query": "fallout"})
+    assert (response.status_code, response.json()) == (500, {"detail": "internal error"})
+    assert "content-security-policy" in response.headers
+    assert 'route="/dmm/filtered",status="500"} 1\n' in client.get("/metrics").text
+
+
+@pytest.mark.parametrize("number", ["99999999999999999999", "-1"])
+def test_zilean_api_with_absurd_numbers(client, number):
+    response = client.get("/dmm/filtered", params={"ImdbId": SERIES, "Season": number})
+    assert (response.status_code, response.json()) == (200, [])

@@ -9,6 +9,8 @@ import asyncio
 import contextlib
 from typing import Any
 
+import httpx
+
 from redalia.debrid.base import Availability, Debrid, DebridError, Problem, Wanted
 from redalia.episodes import File
 
@@ -36,10 +38,15 @@ class RealDebrid(Debrid):
     short = "RD"
     api = "https://api.real-debrid.com/rest/1.0"
 
+    page_size = 2500
+    max_pages = 20
     poll_seconds = 1.0
     poll_times = 5
 
     async def _call(self, method: str, path: str, **kwargs) -> Any:
+        return (await self._ask(method, path, **kwargs))[0]
+
+    async def _ask(self, method: str, path: str, **kwargs) -> tuple[Any, httpx.Headers]:
         if self._ip and method == "POST":
             kwargs["data"] = {**kwargs.get("data", {}), "ip": self._ip}
         response = await self._send(method, path, **kwargs)
@@ -51,7 +58,7 @@ class RealDebrid(Debrid):
             error = payload if isinstance(payload, dict) else {}
             detail = str(error.get("error") or f"HTTP {response.status_code}")
             raise DebridError(_PROBLEMS.get(error.get("error_code"), Problem.ERROR), detail)
-        return payload
+        return payload, response.headers
 
     async def check_account(self) -> None:
         user = await self._call("GET", "/user")
@@ -59,11 +66,13 @@ class RealDebrid(Debrid):
             raise DebridError(Problem.INVALID_KEY, "free account")
 
     async def availability(self, infohashes: list[str]) -> dict[str, Availability]:
-        owned = {t["hash"].lower() for t in await self._library() if t["status"] == "downloaded"}
+        owned = {
+            t["hash"].lower() for t in (await self._library())[0] if t["status"] == "downloaded"
+        }
         return {h: Availability(True if h in owned else None) for h in infohashes}
 
     async def link(self, wanted: Wanted, add_uncached: bool) -> str:
-        library = await self._library()
+        library, is_whole = await self._library()
         for torrent in library:
             if torrent["hash"].lower() != wanted.infohash:
                 continue
@@ -98,11 +107,22 @@ class RealDebrid(Debrid):
             raise DebridError(Problem.DOWNLOADING if add_uncached else Problem.NOT_CACHED)
         finally:
             # Leave no trace of a failed attempt, but never touch what was there before.
-            if not keep and torrent_id not in {t["id"] for t in library}:
+            if not keep and is_whole and torrent_id not in {t["id"] for t in library}:
                 await self._discard(torrent_id)
 
-    async def _library(self) -> list[dict]:
-        return await self._call("GET", "/torrents", params={"limit": 2500}) or []
+    async def _library(self) -> tuple[list[dict], bool]:
+        """The torrents of the account, and whether they are all of them."""
+        found: dict[str, dict] = {}
+        for page in range(1, self.max_pages + 1):
+            params = {"page": page, "limit": self.page_size}
+            torrents, headers = await self._ask("GET", "/torrents", params=params)
+            found.update((t["id"], t) for t in torrents or [])
+            total = headers.get("x-total-count", "")
+            if total.isdigit() and len(found) >= int(total):
+                return list(found.values()), True
+            if len(torrents or []) < self.page_size:
+                return list(found.values()), not total.isdigit()
+        return list(found.values()), False
 
     async def _info(self, torrent_id: str) -> dict:
         info = await self._call("GET", f"/torrents/info/{torrent_id}")

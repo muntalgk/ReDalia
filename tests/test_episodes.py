@@ -221,3 +221,21 @@ class TestPickMovie:
         assert self.pick(["Film HDR.mkv", "Film SDR.mkv"], sizes=[100, 90]) == "Film HDR.mkv"
         assert self.pick(["Making of.mkv", "Film (1990).mkv"], sizes=[60, 100]) == "Film (1990).mkv"
         assert self.pick(["00002.m2ts", "00010.m2ts"], sizes=[60, 100]) == "00010.m2ts"
+
+
+@pytest.mark.parametrize("tail", ["-720p", "-10bit", "-480i", "-10 bit"])
+def test_technical_numbers_are_not_a_range(tail):
+    videos = [File(e, f"Show S01E0{e}{tail}.mkv", 5) for e in (1, 2)]
+    assert pick_file(videos, 1, 3) is None
+    assert pick_file(videos, 1, 2).id == 2
+
+
+def test_the_largest_film_of_a_collection_may_be_another_one():
+    large, small = File(1, "One.1999.mkv", 50), File(2, "Two.2003.mkv", 5)
+    sample = File(3, "Two.2003.sample.mkv", 1)
+    release = "Films Collection 1999-2003"
+    assert pick_movie([large, small, sample], release, "2003") == small
+    assert pick_movie([large, small], release, "1999") == large
+    assert pick_movie([large, small], release, "2010") is None
+    # a single film with extras, dated differently
+    assert pick_movie([large, File(2, "Making of.mkv", 5)], "One", "2003") == large

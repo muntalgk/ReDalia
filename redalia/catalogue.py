@@ -21,6 +21,7 @@ log = logging.getLogger("redalia.catalogue")
 
 _COLUMNS = "infohash, imdb_id, name, size_bytes, season, episode, episode_end"
 _RETRY_SECONDS = 60
+MAX_BYTES = 500 * 2**20  # Dalia is about 30 MB: more than this is not Dalia
 # Dalia does not say what is a series: a title is one if any of its releases has a season.
 _IS_SHOW = "imdb_id IN (SELECT imdb_id FROM torrents WHERE season IS NOT NULL)"
 
@@ -115,8 +116,12 @@ class Catalogue:
             if response.status_code == httpx.codes.NOT_MODIFIED:
                 return None
             response.raise_for_status()
+            size = 0
             with tmp.open("wb") as out:
                 async for chunk in response.aiter_bytes():
+                    size += len(chunk)
+                    if size > MAX_BYTES:
+                        raise CatalogueError("the download is too large")
                     out.write(chunk)
             return response.headers.get("etag", "")
 

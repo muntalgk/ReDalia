@@ -144,7 +144,7 @@ La stessa immagine funziona su Windows 10 e 11. Installa
 PowerShell:
 
 ```powershell
-docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-data:/app/data ghcr.io/muntalgk/redalia:edge
+docker run -d --name redalia --restart unless-stopped -p 7166:7166 -v redalia-data:/app/data ghcr.io/muntalgk/redalia:latest
 ```
 
 Apri <http://localhost:7166>, crea il link e installalo in Stremio sullo stesso PC: gli altri
@@ -202,7 +202,7 @@ Quando esce una nuova versione, la pagina di configurazione lo dice. Link e dati
 |---|---|
 | `compose.yaml` | `docker compose pull && docker compose up -d` |
 | `compose.public.yaml` | `docker compose -f compose.public.yaml pull && docker compose -f compose.public.yaml up -d` |
-| Windows | `docker pull ghcr.io/muntalgk/redalia:edge`, `docker rm -f redalia`, poi di nuovo il [primo comando](#windows) |
+| Windows | `docker pull ghcr.io/muntalgk/redalia:latest`, `docker rm -f redalia`, poi di nuovo il [primo comando](#windows) |
 | Sorgente | `git pull`, poi riavvia ReDalia |
 
 Se `REDALIA_VERSION` nel file `.env` indica una versione precisa, come `v0.1.0`, prima cambiala.
@@ -332,7 +332,7 @@ Con il P2P, chi usa lo stesso torrent vede il tuo indirizzo: vedi
 
 L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Chi la gestisce
 potrebbe comunque leggere le chiavi che ci passano: se non ti fidi, ospita la tua. Il tuo indirizzo
-viene inviato al servizio debrid, che lo usa per scegliere il server più vicino. Un'istanza può contare
+viene inviato a TorBox e Real-Debrid, che lo usano per scegliere il server più vicino; AllDebrid non lo chiede. Un'istanza può contare
 richieste e account attivi, ma solo come totali. Chiede a GitHub una volta al giorno se è
 uscita una nuova versione: `UPDATE_CHECK=false` lo disattiva. Vedi [SECURITY.md](SECURITY.md).
 

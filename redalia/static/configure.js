@@ -43,6 +43,7 @@ const TEXT = {
     classic: "Classic", compact: "Compact", full: "Full", plain: "Plain", custom: "Custom",
     other: "Other",
     missing_key: "Enter your API key.",
+    no_resolution: "Choose at least one resolution.",
     invalid_key: "The service did not accept this key. Check that it is complete and that your subscription is active.",
     new_device: "AllDebrid sent you an email to allow access from this instance. Confirm it, then press the button again.",
     limit: "The service is limiting requests for your account. Try again in a few minutes.",
@@ -64,6 +65,7 @@ const TEXT = {
     classic: "Classico", compact: "Compatto", full: "Completo", plain: "Essenziale", custom: "Personalizzato",
     other: "Altre",
     missing_key: "Inserisci la tua chiave API.",
+    no_resolution: "Scegli almeno una risoluzione.",
     invalid_key: "Il servizio non ha accettato la chiave. Controlla che sia completa e che l'abbonamento sia attivo.",
     new_device: "AllDebrid ti ha mandato un'email per autorizzare l'accesso da questa istanza. Conferma, poi premi di nuovo il pulsante.",
     limit: "Il servizio sta limitando le richieste del tuo account. Riprova tra qualche minuto.",
@@ -271,6 +273,7 @@ $("theme").addEventListener("click", () => {
 
 $("language").addEventListener("click", () => {
   language = language === "it" ? "en" : "it";
+  showDone(false); // the link holds the language of the messages
   showError("");
   translate();
 });
@@ -286,6 +289,10 @@ form.addEventListener("submit", async (event) => {
     return;
   }
   const chosen = [...field.resolutions].filter((box) => box.checked).map((box) => box.value);
+  if (!chosen.length) {
+    showError("no_resolution");
+    return;
+  }
   const submit = form.querySelector("[type=submit]");
   submit.disabled = true;
   try {
@@ -326,19 +333,27 @@ $("copy").addEventListener("click", async () => {
 });
 
 (async () => {
-  options = await (await fetch("/api/options")).json();
+  try {
+    const response = await fetch("/api/options");
+    if (!response.ok) throw new Error(response.status);
+    options = await response.json();
+  } catch {
+    $("create").disabled = true; // half a page: it has to be loaded again
+    showError("unavailable");
+    return;
+  }
   build();
-  let expired = false;
+  let problem = "";
   if (token) {
-    const response = await fetch(`/${token}/config`);
-    if (response.ok) {
+    const response = await fetch(`/${token}/config`).catch(() => null);
+    if (response?.ok) {
       const config = await response.json();
       fill(config);
       language = config.language;
-    } else expired = true;
+    } else problem = response?.status === 404 ? "old_link" : "unavailable";
   }
   translate();
   presetChanged();
   preview();
-  if (expired) showError("old_link");
+  showError(problem);
 })();

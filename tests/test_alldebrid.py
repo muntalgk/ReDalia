@@ -1,5 +1,7 @@
+import asyncio
 from urllib.parse import parse_qs
 
+import httpx
 import pytest
 from conftest import FILM_4K, FILM_HD, MOVIE, SEASON, SERIES
 
@@ -151,12 +153,47 @@ def test_a_link_that_takes_time(client, account, answers, ends):
     account.network.on("POST", f"{API}/v4/link/delayed", lambda _r: ok(next(left)))
     assert play(client).endswith(ends)
     assert len(account.calls("/v4/link/delayed")) == len(answers)
+    # only a link that may still come is worth keeping the magnet
+    assert bool(account.magnets) == (ends != "/error.it.mp4")
+
+
+def test_a_slow_link_goes_on_from_where_it_was(client, account):
+    account.network.on("POST", f"{API}/v4/link/unlock", ok({"link": "", "delayed": 7}))
+    account.network.on("POST", f"{API}/v4/link/delayed", ok({"status": 1}))
+    assert play(client).endswith("/downloading.it.mp4")
+    account.network.on("POST", f"{API}/v4/link/unlock", ok({"link": LINK}))
+    assert play(client) == LINK
+    assert len(account.calls("/v4/magnet/upload")) == 1
+
+
+def test_two_plays_at_once_do_not_remove_each_other(client, account):
+    account.episodes = (3,)
+    base = addon(client)
+
+    async def slowly(request):
+        await asyncio.sleep(0.005)
+        return account.network(request)
+
+    async def run():
+        # the same application, with a network slow enough for the two to overlap
+        app = client.app
+        app.state.http._transport = httpx.MockTransport(slowly)
+        transport = httpx.ASGITransport(app)
+        async with httpx.AsyncClient(transport=transport, base_url="https://redalia.test") as http:
+            urls = [f"{base}/play/series/{SERIES}:1:{e}/{SEASON}" for e in (3, 2)]
+            return [r.headers["location"] for r in await asyncio.gather(*map(http.get, urls))]
+
+    good, missing = asyncio.run(run())
+    assert good == LINK
+    assert missing.endswith("/no_file.it.mp4")
+    assert set(account.magnets) == {99}
 
 
 @pytest.mark.parametrize(
     ("code", "video"),
     [
         ("MAGNET_TOO_MANY_ACTIVE", "limit"),
+        ("MAGNET_TOO_MANY", "limit"),
         ("MAGNET_NO_SERVER", "blocked"),
         ("MAGNET_MUST_BE_PREMIUM", "invalid_key"),
         ("AUTH_BLOCKED", "new_device"),
@@ -198,3 +235,8 @@ def test_a_new_place_to_confirm_shows_in_the_list(client, account):
     (only,) = client.get(f"{base}/stream/movie/{MOVIE}.json").json()["streams"]
     assert "email" in only["description"]
     assert "example.com" not in only["description"]
+
+
+def test_an_answer_in_another_shape_is_a_failure_of_the_service(client, account):
+    account.magnets[1] = {"id": 1, "hash": SEASON}  # no status
+    assert play(client).endswith("/error.it.mp4")
