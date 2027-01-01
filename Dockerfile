@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -11,7 +11,7 @@ COPY README.md LICENSE ./
 COPY redalia ./redalia
 RUN uv sync --frozen --no-dev --no-editable
 
-FROM python:3.13-slim-trixie
+FROM python:3.15-slim-trixie
 LABEL org.opencontainers.image.title="ReDalia" \
       org.opencontainers.image.description="Italian movies and series on Stremio, through your own TorBox, Real-Debrid or AllDebrid account" \
       org.opencontainers.image.source="https://github.com/muntalgk/redalia" \
