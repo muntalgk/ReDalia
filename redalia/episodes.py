@@ -9,16 +9,23 @@ from dataclasses import dataclass
 VIDEO_EXTENSIONS = tuple(
     ".mkv .mp4 .avi .wmv .mov .m4v .flv .ts .m2ts .webm .mpg .mpeg .vob .ogv .divx".split()
 )
-# "S01E06", "s01 e06", "S01E01-16", "S01E01-E16", "S01E01 - E16". The separator leaves "."
+# "S01E06", "s01 e06", "S1xE06", "S01E01-16", "S01E01-E16", "S01E01 - E16". The separator leaves "."
 # out, so "S02E03.1080p" is not a range up to 108; and after a spaced dash the "e" is needed,
 # because "S01E02 - 46 Long" is a title. "S01E02-720p" and "S01E02-10bit" are not ranges.
 _SXE_RE = re.compile(
-    r"s(\d{1,2})\s*[\W_]{0,3}\s*ep?(\d{1,3})"
+    r"s(\d{1,2})\s*(?:x|[\W_]{0,3})\s*ep?(\d{1,3})"
     r"(?:(?:\s*[-–]{1,3}\s*ep?\.?\s*|[-–]{1,3})(\d{1,3})(?!\d|[pi](?![^\W_])|[ ._-]?bit))?",
     re.I,
 )
 _NXE_RE = re.compile(r"(?<!\d)(\d{1,2})x(\d{1,3})(?!\d)", re.I)
-_SEASONS_RE = re.compile(r"\bs(\d{1,2})\s*-\s*s?(\d{1,2})\b(?!\s*e\d)", re.I)
+# The next episodes in the same file: "1x01-02", "S01E01E02". Not a date: "1x05-06.12.2011".
+_NEXT_RE = re.compile(
+    r"(?:[-–_+~,]|(?=e)| & )e?(\d{1,3})(?!\d|[pi](?![^\W_]))(?![.-]\d\d?[.-]\d)", re.I
+)
+MAX_JUMP = 5  # further than this, the second number is part of a title
+_SEASONS_RE = re.compile(
+    r"\b(?:s|seasons? |stagion[ei] |serie )(\d{1,2})(?:\s*-\s*s?(\d{1,2}))+\b(?!\s*e\d)", re.I
+)
 
 
 @dataclass(frozen=True)
@@ -33,14 +40,28 @@ class File:
 
 
 def _marks(name: str) -> list[tuple[int, int, int]]:
-    marks = [
-        (int(m[1]), int(m[2]), int(m[3]) if m[3] else int(m[2])) for m in _SXE_RE.finditer(name)
-    ]
+    marks = []
+    for m in _SXE_RE.finditer(name):
+        last = int(m[3]) if m[3] else _last(name, m.end(), m[2])
+        marks.append((int(m[1]), int(m[2]), last))
     for m in _NXE_RE.finditer(name):
         season, episode = int(m[1]), int(m[2])
-        if 1 <= season <= 40 and 1 <= episode <= 200:
-            marks.append((season, episode, episode))
+        if 1 <= season <= 40 and 0 <= episode <= 200:
+            marks.append((season, episode, _last(name, m.end(), m[2])))
     return marks
+
+
+def _last(name: str, position: int, first: str) -> int:
+    """The last episode of a file, from what follows the first one in its name."""
+    last = int(first)
+    while (m := _NEXT_RE.match(name, position)) and len(m[1]) >= len(first):
+        jump = int(m[1]) - last
+        if jump != 1 and not (
+            last == int(first) and name[position] == "-" and 1 < jump <= MAX_JUMP
+        ):
+            break
+        last, position = int(m[1]), m.end()
+    return last
 
 
 def episode_marks(videos: list[File]) -> list[tuple[int, int, int, File]]:
@@ -88,6 +109,8 @@ class Pack:
     # For a pack of the whole show, the numbers above count all the seasons together.
     whole_show: bool = False
     before: int = 0  # episodes in the previous seasons
+    # For a single episode, the numbers in the name of the release, when Dalia has others.
+    named: tuple[int, int] | None = None
 
     @property
     def is_single(self) -> bool:
@@ -118,7 +141,15 @@ def pack_of(
     if season != wanted_season:
         return None
     if episode is not None and episode_end in (None, episode):
-        return Pack(season, episode, episode, length)
+        marks = {mark for mark in _marks(name) if mark[1] == mark[2]}
+        named = marks.pop()[:2] if len(marks) == 1 else None
+        return Pack(
+            season,
+            episode,
+            episode,
+            length,
+            named=named if named != (season, episode) else None,
+        )
     if _PART_RE.search(name):
         return None
     if episode is None:
@@ -163,7 +194,8 @@ _LOOSE_MARKS = (
 )  # fmt: skip
 _EXTRA_RE = re.compile(
     r"\b(?:sigl[ae]|opening|ending|intro|extras?|trailer|spot|menu|anteprima|eyecatch"
-    r"|anticipazion[ei]|credits|music video|sample|schede|cd ?\d|nc(?:op|ed) ?\d*)\b",
+    r"|anticipazion[ei]|credits|music video|sample|schede|cd ?\d|nc(?:op|ed) ?\d*"
+    r"|preview|bonus|dopofestival)\b",
     re.I,
 )
 _NUMBER_RE = re.compile(r"(?<!\d)\d{1,4}(?!\w)")
@@ -208,7 +240,16 @@ def _shift(numbers: list[int], pack: Pack) -> int | None:
 def _by_marks(marks: list[tuple[int, int, File]], pack: Pack, episode: int) -> File | None:
     """For files that state a season, when it is not numbered the way Dalia does."""
     seasons = {season for season, _e, _f in marks}
-    if len(seasons) != 1 or pack.last is None or pack.whole_show:
+    if pack.last is None or pack.whole_show:
+        return None
+    inside = pack.first <= episode <= pack.last
+    if inside and pack.first > 1 and pack.season not in seasons:
+        # the same episodes, divided in more seasons
+        in_order = {(season, number): f for season, number, f in sorted(marks, key=lambda m: m[:2])}
+        whole = all((s, n - 1) in in_order for s, n in in_order if n > 1)
+        if whole and len(in_order) == len(marks) == pack.last - pack.first + 1:
+            return list(in_order.values())[episode - pack.first]
+    if len(seasons) != 1:
         return None
     by_number = {number: f for _s, number, f in marks}
     if len(by_number) != len(marks):
@@ -242,10 +283,12 @@ def _by_position(videos: list[File], pack: Pack, episode: int) -> File | None:
         if shift is None or (shift and len(group) < len(episodes) / 2):
             continue
         found = group.get(episode + shift, [])
-        # two versions of an episode side by side are fine, two folders may be two seasons
-        if len({f.name.rpartition("/")[0] for f in found}) == 1:
-            return max(found, key=lambda f: f.size)
-        return None
+        # two versions side by side are fine, two halves are not, two folders may be two seasons
+        if len({f.name.rpartition("/")[0] for f in found}) != 1:
+            return None
+        if len(found) > 1 and any(_HALF_RE.search(_clean(f.name)) for f in found):
+            return None
+        return max(found, key=lambda f: f.size)
 
     # "Show Ep 01…12" and "Show2 Ep 01…12" for episodes 1 to 24
     halves = [g for g in groups.items() if len(g[1]) > 1 and len(g[1]) * 2 == len(episodes)]
@@ -257,6 +300,57 @@ def _by_position(videos: list[File], pack: Pack, episode: int) -> File | None:
         if unbroken and other == f"{head[0]}2 {head[-1]}":
             return (one if episode <= half else two)[(episode - 1) % half + 1][0]
     return None
+
+
+_ORDINALS = {"prima": "1", "seconda": "2", "terza": "3", "quarta": "4", "quinta": "5", "sesta": "6"}
+_ORDINAL_RE = re.compile(rf"\b({'|'.join(_ORDINALS)}) (?=parte|puntata)")
+_SPAN_RE = re.compile(r"(?<!\d)(\d{1,3}) ?- ?(\d{1,3})(?!\d)")
+
+
+def _held(name: str, turn: int | None) -> range:
+    """The episodes of a file, from the number at that turn in its name or, without a turn, from
+    a range."""
+    if turn is None:
+        m = _SPAN_RE.search(name)
+        return range(int(m[1]), int(m[2]) + 1) if m else range(0)
+    numbers = list(re.finditer(r"\d+", name))[turn:]
+    if not numbers or len(numbers[0][0]) > 4:
+        return range(0)
+    first = last = int(numbers[0][0])
+    for number in re.findall(r"\b(?:ep)?(\d+)\b", name[numbers[0].end() :]):
+        if len(number) == len(numbers[0][0]) and int(number) == last + 1:
+            last += 1
+    return range(first, last + 1)
+
+
+def _by_turn(
+    videos: list[File], pack: Pack, episode: int, marks: list[tuple[int, int, File]] | None = None
+) -> File | None:
+    """For names with nothing in common: only when their numbers give every episode exactly once,
+    and no other way to read them gives another file."""
+    if pack.last is None or not pack.first <= episode <= pack.last:
+        return None
+    if marks and (pack.whole_show or {season for season, _n, _f in marks} != {pack.season}):
+        return None
+    marked = {f for _s, _n, f in marks or []}
+    expected = pack.last - pack.first + 1
+    names = [
+        _ORDINAL_RE.sub(lambda m: _ORDINALS[m[1]] + " ", _clean(f.name).lower()) for f in videos
+    ]
+    chosen = set()
+    for turn in (0, 1, 2, None):
+        held = [(number, f) for _s, number, f in marks or []]
+        for name, f in zip(names, videos, strict=True):
+            if f not in marked:
+                held += [(number, f) for number in _held(name, turn)]
+        if len({f for _n, f in held}) < (len(videos) - 3 if len(videos) > 6 else len(videos)):
+            continue
+        numbers = sorted(number for number, _f in held if number)
+        if len(numbers) != expected or numbers != list(range(numbers[0], numbers[0] + expected)):
+            continue
+        if numbers[0] == pack.first or (not marks and (numbers[0] > pack.first or numbers[0] == 1)):
+            chosen.add(dict(held)[episode - pack.first + numbers[0]])
+    return chosen.pop() if len(chosen) == 1 else None
 
 
 _FOLDER_SEASON_RE = re.compile(r"\b(?:stagione|season|serie|s) ?(\d{1,2})\b(?! ?-)", re.I)
@@ -280,6 +374,8 @@ _PIECE_RE = re.compile(
     r"|\b(?:i{1,3}|\d°?|prim[ao]|second[ao]) (?:parte|tempo|puntata)\b",
     re.I,
 )
+# An episode cut in two: "01 1p", "01_a"
+_HALF_RE = re.compile(rf"{_PIECE_RE.pattern}|\b(?:\dp|p\d|\da parte|\d+ [ab]{{1,2}})\b", re.I)
 _COLLECTION_RE = re.compile(
     r"saga|(?:tri|quadri|penta|esa|tetra|duo?)log|colle[ct]t?ion|collezione|cofanetto|antolog"
     r"|filmograf|\bfilms\b|\b1 ?[-,&+] ?[2-9]\b|\b(?:19|20)\d{2} ?- ?(?:19|20)\d{2}\b",
@@ -361,22 +457,38 @@ def pick_file(
         return None
     largest = max(videos, key=lambda f: f.size)
     marks = episode_marks(videos)
-    found = [(b - a, f) for s, a, b, f in marks if s == season and a <= episode <= b]
+    found = [
+        (b - a if a < episode else 0, f)
+        for s, a, b, f in marks
+        if s == season and a <= episode <= b
+    ]
     if found:  # the most precise one
         return min(found, key=lambda item: item[0])[1]
     if len(videos) == 1:
         # Dalia placed this very episode, and knows shows whose seasons have two numberings
         placed = pack and not pack.whole_show
         if marks:
-            placed = placed and pack.is_single and marks[0][0] != season
+            renamed = placed and pack.named == marks[0][:2]
+            placed = placed and pack.is_single and (marks[0][0] != season or renamed)
         return largest if special or placed else None
     if pack is None:
         return _by_loose_marks(videos, None, season, episode)
     if pack.is_single:
-        return None
+        episodes = [f for f in videos if not _EXTRA_RE.search(_clean(f.name))]
+        return pick_file(episodes, season, episode, pack=pack) if len(episodes) == 1 else None
     if marks:
-        exact = [(s, a, f) for s, a, b, f in marks if a == b]
-        return _by_marks(exact, pack, episode) if len(exact) == len(marks) else None
+        each = [(s, number, f) for s, a, b, f in marks for number in range(a, b + 1)]
+        if found := _by_marks([mark for mark in each if mark[1]], pack, episode):
+            return found
+        strays = {f for _s, _a, _b, f in marks}
+        if any(s == season for s, _a, _b, _f in marks):
+            unmarked = [f for f in videos if f not in strays]
+            return _by_loose_marks(unmarked, None, season, episode) or _by_turn(
+                videos, pack, episode, each
+            )
+        if pack.whole_show or len(strays) > 2:
+            return None
+        return pick_file([f for f in videos if f not in strays], season, episode, pack=pack)
 
     if inside := _season_folder(videos, season):
         return pick_file(inside, season, episode, pack=Pack(season, 1, pack.length, pack.length))
@@ -387,7 +499,8 @@ def pick_file(
         return plain[number]
     if _loose_marks(videos):
         return _by_loose_marks(videos, pack, season, episode)
-    return _by_position(videos, pack, number)
+    found = _by_position(videos, pack, number)
+    return found if found or plain else _by_turn(episodes, pack, number)
 
 
 def _by_loose_marks(
@@ -395,5 +508,7 @@ def _by_loose_marks(
 ) -> File | None:
     marks = _loose_marks(videos)
     if found := [f for s, number, f in marks if (s, number) == (season, episode)]:
+        if len(found) > 1:
+            found = [f for f in found if not _EXTRA_RE.search(_clean(f.name))]
         return found[0] if len(found) == 1 else None
     return _by_marks(marks, pack, episode) if pack else None

@@ -330,7 +330,8 @@ curl "http://localhost:7166/torznab/api?t=tvsearch&imdbid=tt12637874&season=1&ep
 Con il P2P, chi usa lo stesso torrent vede il tuo indirizzo: vedi
 [Senza debrid](#senza-debrid-p2p).
 
-L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Chi la gestisce
+L'istanza non scrive chiavi, link o indirizzi di chi guarda, né su disco né nei log. Se in un
+torrent manca il file giusto, scrive nei log il torrent e l'episodio, mai chi l'ha chiesto. Chi la gestisce
 potrebbe comunque leggere le chiavi che ci passano: se non ti fidi, ospita la tua. Il tuo indirizzo
 viene inviato a TorBox e Real-Debrid, che lo usano per scegliere il server più vicino; AllDebrid non lo chiede. Un'istanza può contare
 richieste e account attivi, ma solo come totali. Chiede a GitHub una volta al giorno se è

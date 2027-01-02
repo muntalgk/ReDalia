@@ -68,7 +68,11 @@ class Wanted:
     def pick(self, files: list[File]) -> File:
         chosen = self.find(files)
         if chosen is None:
-            raise DebridError(Problem.NO_FILE, "no file matches the request")
+            # this goes to the log: never add who asked
+            episode = (
+                "" if self.season is None else f" for S{self.season:02}E{self.episode or 0:02}"
+            )
+            raise DebridError(Problem.NO_FILE, f"none fits in {self.infohash}{episode}")
         return chosen
 
     @property

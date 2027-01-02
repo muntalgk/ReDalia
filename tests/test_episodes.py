@@ -22,6 +22,29 @@ from redalia.episodes import (
         ("Show S01E06/video.mkv", [(1, 6, 6)]),
         ("Show S01E02 - 46 Long.mkv", [(1, 2, 2)]),  # a title, not a range
         ("Show S01E02 - E04.mkv", [(1, 2, 4)]),
+        ("Show.1x01-02.ITA.mkv", [(1, 1, 2)]),
+        ("Show 1x01_02 Title.avi", [(1, 1, 2)]),
+        ("Show 1x01+02 Title.avi", [(1, 1, 2)]),
+        ("Show 1x21 & 22 - Title.avi", [(1, 21, 22)]),
+        ("Show 1x01e02.avi", [(1, 1, 2)]),
+        ("Show.S01E01E02.mkv", [(1, 1, 2)]),
+        ("Show S1xE11-E12.mkv", [(1, 11, 12)]),
+        ("Show - 2x05-06-07 - Title.avi", [(2, 5, 7)]),
+        ("Show.5x09-12.avi", [(5, 9, 12)]),
+        ("Show 7x00 - Special.avi", [(7, 0, 0)]),
+        ("Show 6x01-720p.mkv", [(6, 1, 1)]),
+        ("Show 1x01-10bit.mkv", [(1, 1, 1)]),
+        ("Show 1x01-1080p.mkv", [(1, 1, 1)]),
+        ("Show.1x07.1080p.mkv", [(1, 7, 7)]),
+        ("Show 1x14-1998.avi", [(1, 14, 14)]),
+        ("Show 1x05-06.12.2011.avi", [(1, 5, 5)]),
+        ("Show 1x01-13 title.avi", [(1, 1, 1)]),
+        ("Show 1x04 - 5.000 dollars.avi", [(1, 4, 4)]),
+        ("Show 1x04 - 05 - Title.avi", [(1, 4, 4)]),
+        ("Show 9x14-200.avi", [(9, 14, 14)]),
+        ("Show 5x06 (94).avi", [(5, 6, 6)]),
+        ("Show 1x08-07.avi", [(1, 8, 8)]),
+        ("Show 1x01-2.avi", [(1, 1, 1)]),
     ],
 )
 def test_episode_marks(name, marks):
@@ -44,6 +67,20 @@ def test_covers_season():
     assert covers_season("Show S01-S04 ITA", 3)
     assert covers_season("Show Serie Completa", 9)
     assert not covers_season("Show S01-04 ITA", 5)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Show - Season 01-04", "Show - Stagioni 1-4", "Show Serie 1-4", "Show S01-S02-S03-S04",
+     "Show - Stagioni 1-2-3-4"],
+)  # fmt: skip
+def test_ranges_of_seasons(name):
+    assert [covers_season(name, season) for season in (1, 3, 4, 5)] == [True, True, True, False]
+
+
+@pytest.mark.parametrize("name", ["Show Stagione 1 - 2011", "Show S01-02e01-28", "Show Season 1"])
+def test_names_without_a_range_of_seasons(name):
+    assert covers_season(name, 9)
 
 
 class TestPickFile:
@@ -177,6 +214,99 @@ class TestPickFile:
     def test_a_film_in_two_discs_is_not_two_episodes(self):
         files = [File(i, f"Film.2006.CD{i}.avi") for i in (1, 2)]
         assert pick_file(files, 1, 1, pack=Pack(1, 1, 2)) is None
+
+    def test_a_file_that_begins_with_the_episode(self):
+        files = [
+            File(1, "Show 1x01-02.mkv"),
+            File(2, "Spin-off 1x01.mkv"),
+            File(3, "Show 1x03.mkv"),
+        ]
+        assert [pick_file(files, 1, e).id for e in (1, 2, 3)] == [1, 1, 3]
+        both = [File(1, "Show 1x01-02.mkv"), File(2, "Show 1x02.mkv")]
+        assert pick_file(both, 1, 2).id == 2
+
+    def test_a_single_episode_named_in_another_way(self):
+        pack = pack_of("Show S05E07 ITA", 5, 9, None, 5, {5: 12})
+        assert pack.named == (5, 7)
+        assert pick_file([File(1, "Show.5x07.mkv")], 5, 9, pack=pack).id == 1
+        assert pick_file([File(1, "Show.5x08.mkv")], 5, 9, pack=pack) is None
+
+    def test_a_single_episode_with_extras(self):
+        pack = Pack(1, 2, 2)
+        files = [File(1, "Title.mkv"), File(2, "Trailer.mkv"), File(3, "Show - Preview.mkv")]
+        assert pick_file(files, 1, 2, pack=pack).id == 1
+        assert pick_file([*files, File(4, "Other.mkv")], 1, 2, pack=pack) is None
+
+    def test_seasons_cut_in_another_way(self):
+        files = [File(s * 10 + e, f"Show S0{s}E0{e}.mkv") for s in (2, 3) for e in (1, 2, 3)]
+        picked = [pick_file(files, 1, e, pack=Pack(1, 14, 19)).id for e in range(14, 20)]
+        assert picked == [21, 22, 23, 31, 32, 33]
+        assert pick_file(files, 1, 20, pack=Pack(1, 14, 19)) is None
+        assert pick_file(files, 1, 14, pack=Pack(1, 14, 20)) is None
+        assert pick_file(files[1:], 1, 14, pack=Pack(1, 14, 18)) is None
+
+    def test_a_stray_episode(self):
+        files = [File(i, f"0{i} - Title.mkv") for i in range(1, 5)]
+        stray = File(9, "Show 2x07 - Title.mkv")
+        assert pick_file([*files, stray], 1, 3, pack=Pack(1, 1, 4)).id == 3
+        assert pick_file([*files, stray], 1, 5, pack=Pack(1, 1, 5)) is None
+
+    def test_only_some_files_state_the_season(self):
+        names = ["Show 2x01.mkv", "02) A.mkv", "03) 500 B.mkv", "Show S02E04.mkv"]
+        files = [File(i, name) for i, name in enumerate(names, 1)]
+        picked = [pick_file(files, 2, e, pack=Pack(2, 1, 4)).id for e in (1, 2, 3, 4)]
+        assert picked == [1, 2, 3, 4]
+        assert pick_file(files[:3], 2, 2, pack=Pack(2, 1, 4)) is None  # one is missing
+        special = [File(1, "Show 2x00.mkv"), *files[1:3]]
+        assert pick_file(special, 2, 1, pack=Pack(2, 1, 3)) is None
+        words = [File(1, "Show.8x01.A.mkv")]
+        words += [File(i, f"Show.Stagione.8.Ep.0{i}.T.mkv") for i in (2, 3)]
+        assert pick_file(words, 8, 3, pack=Pack(8, 1, 9)).id == 3
+
+    @pytest.mark.parametrize(
+        ("names", "expected"),
+        [
+            (["Show 01 A", "02 - B", "Ep_03_C", "4 D"], [0, 1, 2, 3]),
+            (["Vol 1 (1-3)", "Vol 2 (4-6)"], [0, 0, 0, 1, 1, 1]),
+            (["01 - A - 02 - B", "03 - C - 04 - D", "05 - E"], [0, 0, 1, 1, 2]),
+            (["Title - prima parte", "Other - seconda parte"], [0, 1]),
+            (["A 2001 - 1di2", "B - 2di2 - 1999"], [0, 1]),
+        ],
+    )
+    def test_names_with_nothing_in_common(self, names, expected):
+        files = [File(i, f"{name}.mkv") for i, name in enumerate(names)]
+        pack = Pack(1, 1, len(expected))
+        episodes = range(1, len(expected) + 1)
+        assert [
+            getattr(pick_file(files, 1, e, pack=pack), "id", None) for e in episodes
+        ] == expected
+
+    @pytest.mark.parametrize(
+        "names",
+        [
+            ["Show 01 A", "02 - B", "Ep_04_C"],  # one is missing
+            ["Show 01 A", "02 - B", "Ep_02_C"],  # one is twice
+            ["A 1 of 2001", "3 of 2000", "2 - 2002"],  # two ways to read them
+            ["Part 1 AC3", "B Part 2 AC3"],
+        ],
+    )
+    def test_numbers_that_leave_a_doubt(self, names):
+        files = [File(i, f"{name}.mkv") for i, name in enumerate(names)]
+        assert [pick_file(files, 1, e, pack=Pack(1, 1, 3)) for e in (1, 2, 3)] == [None] * 3
+
+    @pytest.mark.parametrize("halves", ["(1p) (2p)", "p1 p2", "1p 2p", "Parte.1 Parte.2"])
+    def test_an_episode_in_two_halves(self, halves):
+        files = [File(1, "02 - B.mkv"), File(2, "03 - C.mkv")]
+        files += [File(i, f"01 - A {half}.mkv", i) for i, half in enumerate(halves.split(), 3)]
+        assert pick_file(files, 1, 1, pack=Pack(1, 1, 3)) is None
+        assert pick_file(files, 1, 2, pack=Pack(1, 1, 3)).id == 1
+        versions = [*files[:2], File(3, "01 - A.mkv", 3), File(4, "01 - A v2.mkv", 4)]
+        assert pick_file(versions, 1, 1, pack=Pack(1, 1, 3)).id == 4
+
+    def test_extras_numbered_like_the_episodes(self):
+        files = [File(i, f"Show - 02-0{i} - Title.mkv") for i in (1, 2, 3)]
+        files.append(File(9, "Show - Extra - 02-01 - Interview.mkv", 99))
+        assert pick_file(files, 2, 1, pack=Pack(2, 1, 3)).id == 1
 
     def test_no_video(self):
         assert pick_file([File(1, "readme.txt", 5)], 1, 1) is None

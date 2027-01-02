@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-02
+
+### Added
+
+- When no file of a torrent fits, the log says which torrent and which episode, never who asked.
+
+### Fixed
+
+- Many more episodes are found inside packs: files with more than one episode, seasons numbered in
+  another way, names that are not all alike, and extras next to the episodes.
+- Packs that state their seasons in words, such as `Stagioni 1-4`, are not offered for other seasons.
+- Episodes split in parts are no longer played: Stremio plays one file for each episode and cannot join
+  them, so only the first part was seen.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed

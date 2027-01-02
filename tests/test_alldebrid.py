@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from urllib.parse import parse_qs
 
 import httpx
@@ -130,6 +131,16 @@ def test_a_torrent_without_the_episode_is_removed(client, account):
     account.episodes = (1, 2)
     assert play(client).endswith("/no_file.it.mp4")
     assert account.magnets == {}
+
+
+def test_a_missing_file_is_logged_without_saying_who_asked(client, account, caplog):
+    caplog.set_level(logging.DEBUG, logger="redalia")
+    account.episodes = (1, 2)
+    link = addon(client)
+    client.get(f"{link}/play/series/{SERIES}:1:3/{SEASON}")
+    assert f"alldebrid: no_file: none fits in {SEASON} for S01E03" in caplog.text
+    for private in (link.rsplit("/", 1)[1], "ADKEY", "testclient", SERIES):
+        assert private not in caplog.text
 
 
 def test_a_failure_never_deletes_what_was_already_there(client, account):
